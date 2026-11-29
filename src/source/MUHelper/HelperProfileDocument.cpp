@@ -7,13 +7,83 @@
 
 namespace MUHelper
 {
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HelperLootRule, type, group, slot, minimumLevel, exactLevel, luck,
-                                                excellent, ancient, priority, exclude)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HelperSettings, lootRules, restrictToRules, reserveCells,
-                                                scarcePriority, smartCombat, singlePriority, areaPriority,
-                                                areaMonsterCount, manaReservePercent, agReservePercent, manaPotion,
-                                                manaPotionPercent, potionIntervalMs, emergencyStopPercent)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HelperProfileSnapshot, name, legacyPacket, settings)
+void to_json(nlohmann::json& json, const HelperLootRule& value)
+{
+    json = {{"type", value.type},
+            {"group", value.group},
+            {"slot", value.slot},
+            {"minimumLevel", value.minimumLevel},
+            {"exactLevel", value.exactLevel},
+            {"luck", value.luck},
+            {"excellent", value.excellent},
+            {"ancient", value.ancient},
+            {"priority", value.priority},
+            {"exclude", value.exclude}};
+}
+
+void from_json(const nlohmann::json& json, HelperLootRule& value)
+{
+    const HelperLootRule defaults;
+    value.type = json.value("type", defaults.type);
+    value.group = json.value("group", defaults.group);
+    value.slot = json.value("slot", defaults.slot);
+    value.minimumLevel = json.value("minimumLevel", defaults.minimumLevel);
+    value.exactLevel = json.value("exactLevel", defaults.exactLevel);
+    value.luck = json.value("luck", defaults.luck);
+    value.excellent = json.value("excellent", defaults.excellent);
+    value.ancient = json.value("ancient", defaults.ancient);
+    value.priority = json.value("priority", defaults.priority);
+    value.exclude = json.value("exclude", defaults.exclude);
+}
+
+void to_json(nlohmann::json& json, const HelperSettings& value)
+{
+    json = {{"lootRules", value.lootRules},
+            {"restrictToRules", value.restrictToRules},
+            {"reserveCells", value.reserveCells},
+            {"scarcePriority", value.scarcePriority},
+            {"smartCombat", value.smartCombat},
+            {"singlePriority", value.singlePriority},
+            {"areaPriority", value.areaPriority},
+            {"areaMonsterCount", value.areaMonsterCount},
+            {"manaReservePercent", value.manaReservePercent},
+            {"agReservePercent", value.agReservePercent},
+            {"manaPotion", value.manaPotion},
+            {"manaPotionPercent", value.manaPotionPercent},
+            {"potionIntervalMs", value.potionIntervalMs},
+            {"emergencyStopPercent", value.emergencyStopPercent}};
+}
+
+void from_json(const nlohmann::json& json, HelperSettings& value)
+{
+    const HelperSettings defaults;
+    value.lootRules = json.value("lootRules", defaults.lootRules);
+    value.restrictToRules = json.value("restrictToRules", defaults.restrictToRules);
+    value.reserveCells = json.value("reserveCells", defaults.reserveCells);
+    value.scarcePriority = json.value("scarcePriority", defaults.scarcePriority);
+    value.smartCombat = json.value("smartCombat", defaults.smartCombat);
+    value.singlePriority = json.value("singlePriority", defaults.singlePriority);
+    value.areaPriority = json.value("areaPriority", defaults.areaPriority);
+    value.areaMonsterCount = json.value("areaMonsterCount", defaults.areaMonsterCount);
+    value.manaReservePercent = json.value("manaReservePercent", defaults.manaReservePercent);
+    value.agReservePercent = json.value("agReservePercent", defaults.agReservePercent);
+    value.manaPotion = json.value("manaPotion", defaults.manaPotion);
+    value.manaPotionPercent = json.value("manaPotionPercent", defaults.manaPotionPercent);
+    value.potionIntervalMs = json.value("potionIntervalMs", defaults.potionIntervalMs);
+    value.emergencyStopPercent = json.value("emergencyStopPercent", defaults.emergencyStopPercent);
+}
+
+void to_json(nlohmann::json& json, const HelperProfileSnapshot& value)
+{
+    json = {{"name", value.name}, {"legacyPacket", value.legacyPacket}, {"settings", value.settings}};
+}
+
+void from_json(const nlohmann::json& json, HelperProfileSnapshot& value)
+{
+    json.at("name").get_to(value.name);
+    json.at("legacyPacket").get_to(value.legacyPacket);
+    json.at("settings").get_to(value.settings);
+}
 
 bool ValidProfileName(std::string_view name)
 {
