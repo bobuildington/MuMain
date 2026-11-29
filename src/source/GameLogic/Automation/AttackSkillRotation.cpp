@@ -49,7 +49,7 @@ bool HasResources(ActionSkillType skill, const MUHelper::HelperSettings& setting
     int ag = 0;
     gSkillManager.GetSkillInformation(skill, 1, nullptr, &mana, nullptr, &ag);
     // Match the ordinary ClassAttack admission cost, including an active Infinity Arrow surcharge.
-    if (g_isCharacterBuff(&Hero->Object, eBuff_InfinityArrow))
+    if (Hero->Object.m_BuffMap.isBuff(eBuff_InfinityArrow))
     {
         if (!CharacterMachine)
             return false;

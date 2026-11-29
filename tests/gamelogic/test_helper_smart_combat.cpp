@@ -98,3 +98,20 @@ TEST_CASE("Legacy helper rotation remains the default when advanced priority is 
     fixture.rotation.Complete(GameLogic::Automation::SkillResult::Cast);
     CHECK(fixture.rotation.Select(fixture.config, 1, 1, 0) == 42);
 }
+
+TEST_CASE("Smart helper includes an active Infinity Arrow surcharge in resource admission [helper][combat]")
+{
+    ResourcesFixture fixture;
+    fixture.config.advanced.smartCombat = true;
+    CharacterAttribute->Mana = 50;
+    SkillAttribute[41].Mana = 40;
+    SkillAttribute[42].Mana = SkillAttribute[43].Mana = 60;
+    CHECK(fixture.rotation.Select(fixture.config, 0, 1, 0) == 41);
+    fixture.rotation.Complete(GameLogic::Automation::SkillResult::Cast);
+
+    CharacterMachine->InfinityArrowAdditionalMana = 20;
+    Hero->Object.m_BuffMap.RegisterBuff(eBuff_InfinityArrow);
+    CHECK(fixture.rotation.Select(fixture.config, 1, 1, 0) == AT_SKILL_UNDEFINED);
+    CharacterAttribute->Mana = 60;
+    CHECK(fixture.rotation.Select(fixture.config, 2, 1, 0) == 41);
+}
