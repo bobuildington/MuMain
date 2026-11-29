@@ -117,6 +117,7 @@
 						<div id="cb_auto_defend" class="mh-check"><div class="checkbox-box modern-checkbox-px" data-class-checked="checks.auto_defend" data-event-click="muhelper_toggle('auto_defend')"></div><span class="mh-text checkbox-label">{{labels.auto_defend}}</span></div>
 					</div>
 				</div>
+				<div id="helper_open_advanced" class="modern-btn-px helper-open-advanced" data-class-hidden="active_tab != 2" data-event-click="muhelper_tab(3)">{{adv_label_title}}</div>
 				</div>
 				<!-- The extension-function note native drew under the second and third tabs. -->
 				<div class="mhc-page" data-class-hidden="active_tab == 0">
@@ -140,7 +141,6 @@
 			<span class="modern-icon-btn-glyph-px">&#215;</span>
 		</div>
 
-			<div id="helper_open_advanced" class="btn helper-open-advanced" data-class-hidden="active_tab != 2" data-event-click="muhelper_tab(3)">{{adv_label_title}}</div>
 			<div id="helper_advanced" class="helper-advanced scroll-pane" data-class-hidden="active_tab != 3">
 				<div class="helper-dropdown">
 					<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_page')">{{adv_display_adv_page}} ▾</div>

@@ -7,6 +7,7 @@ title defects are reported.
 
 import argparse
 import copy
+import csv
 import json
 import os
 from pathlib import Path
@@ -201,6 +202,25 @@ def prepare_document(repo, theme, window, keys, localized):
     return ET.tostring(root, encoding="unicode")
 
 
+def report_layout_failures(directory, limit=20):
+    path = directory / "text-lines.csv"
+    if not path.is_file():
+        return
+    printed = 0
+    with path.open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source):
+            # Legacy helper defects are recorded by the baseline but are not its failure gate.
+            if not row["reason"] or (row["theme"] == "legacy" and row["window"] == "mu_helper_config"):
+                continue
+            print(f"Layout failure: {row['theme']}/{row['window']}/{row['locale']} "
+                  f"tab={row['tab']} scale={row['os_scale']} {row['element']}: "
+                  f"{row['reason']} near {row['neighbor']} text={row['text']!r}", flush=True)
+            printed += 1
+            if printed >= limit:
+                break
+    print(f"Full text-layout diagnostics: {path}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
@@ -223,7 +243,10 @@ def main():
                 manifest.append("\t".join((theme, window, locale, str(path.resolve()))))
     (args.output / "manifest.tsv").write_text("\n".join(manifest), encoding="utf-8")
     env = dict(os.environ, MU_RML_TEXT_LAYOUT_CASES=str(args.output.resolve()))
-    return subprocess.call([str(args.executable.resolve())], env=env)
+    result = subprocess.call([str(args.executable.resolve())], env=env)
+    if result:
+        report_layout_failures(args.output)
+    return result
 
 
 if __name__ == "__main__":

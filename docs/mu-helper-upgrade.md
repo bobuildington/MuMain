@@ -258,7 +258,29 @@ lock, retaining their existing assertions and timeouts. CMake's generated comman
 were checked for all five. Four programs, including both timed-out checks, passed
 locally in temporary .NET 9 copies (the installed SDK). The deferred-pipe check's
 packet dependency requires .NET 10 and cannot run on that SDK. Production projects
-still require .NET 10; all five must be confirmed in the next hosted run.
+still require .NET 10. All five subsequently passed on Windows in run 46291261473.
+
+## Modern helper text overlap — 2026-11-29
+
+Run 46291261473 passed compilation/linking and all tests except the text-layout
+baseline on each platform. Its 30 modern-helper failures came from the Advanced
+helper entry overlapping the Spanish PvP counterattack label: two lines, three
+display scales and five classes. The entry now flows below Other's controls in
+the scroll pane, uses the modern theme's reference-pixel button and wraps text.
+Native geometry assertions keep it between the controls and extension notice.
+
+A local headless probe built the pinned RmlUi/FreeType sources with the game's
+math-expression setting, actual markup, fonts, scaling code and text-layout audit.
+The Other page reproduced six modern failures across five languages/three scales
+before the fix and zero after it, with the new geometry assertions passing. The
+unchanged legacy Other-page diagnostics remained recorded. The probe uses an
+in-memory UI-scale configuration and pre-expanded theme tokens; it is not a full
+client build or visual/input acceptance. All five affected UI static checks and
+six projection/reporting tests pass, and the changed full native test compiles.
+
+Failed baselines now print up to 20 offending text lines and neighboring controls
+from their CSV report without changing the test result or its existing assertions.
+The full 1,290-scenario baseline and all cross-platform suites still run in CI.
 
 ## Owner acceptance checks after a successful native build
 

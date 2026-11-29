@@ -1,7 +1,11 @@
 """Source-only regression checks for the native text-layout fixture's projection."""
 
 from pathlib import Path
+import contextlib
+import csv
+import io
 import re
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -12,6 +16,23 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class TextProjectionTest(unittest.TestCase):
+    def test_native_failure_report_names_offending_text_and_is_bounded(self):
+        fields = ("theme", "window", "locale", "tab", "os_scale", "element", "reason", "neighbor", "text")
+        sample = dict(zip(fields, ("modern", "mu_helper_config", "en", "2", "1.5",
+                                  "#helper_open_advanced", "text-overlap", "#extension_none", "Advanced helper")))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            with (path / "text-lines.csv").open("w", encoding="utf-8", newline="") as target:
+                writer = csv.DictWriter(target, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows([sample | {"theme": "legacy"}, sample | {"reason": ""}, sample, sample])
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                layout.report_layout_failures(path, limit=1)
+            self.assertEqual(output.getvalue().count("Layout failure:"), 1)
+            self.assertIn("#helper_open_advanced: text-overlap near #extension_none", output.getvalue())
+            self.assertIn("Advanced helper", output.getvalue())
+
     def test_mixed_text_and_tail_keep_literals(self):
         root = ET.fromstring('<div>{{label}} ▾<span>{{number}}</span> / {{label}}</div>')
         layout.project_markup(root, {"label": "Profiles", "number": 3})

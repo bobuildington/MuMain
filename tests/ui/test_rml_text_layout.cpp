@@ -205,6 +205,24 @@ void CheckShop(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
     CheckScrollPane(fixture, *notice);
 }
 
+void CheckAdvancedEntry(Rml::ElementDocument& document)
+{
+    auto* entry = document.GetElementById("helper_open_advanced");
+    REQUIRE(entry != nullptr);
+    if (entry->GetComputedValues().display() == Rml::Style::Display::None)
+        return;
+    auto* defend = document.GetElementById("box_x_defend");
+    auto* extension = document.GetElementById("box_extension");
+    REQUIRE(defend != nullptr);
+    REQUIRE(extension != nullptr);
+    Rml::Vector2f entryPosition, entrySize, defendPosition, defendSize, extensionPosition, extensionSize;
+    REQUIRE(UI::RmlBridge::DrawnBox(*entry, Rml::BoxArea::Border, entryPosition, entrySize));
+    REQUIRE(UI::RmlBridge::DrawnBox(*defend, Rml::BoxArea::Border, defendPosition, defendSize));
+    REQUIRE(UI::RmlBridge::DrawnBox(*extension, Rml::BoxArea::Border, extensionPosition, extensionSize));
+    CHECK(entryPosition.y >= defendPosition.y + defendSize.y - PixelTolerance);
+    CHECK(entryPosition.y + entrySize.y <= extensionPosition.y + PixelTolerance);
+}
+
 void CheckHelper(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
 {
     auto* body = document.GetElementById("mhc_body");
@@ -218,6 +236,7 @@ void CheckHelper(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
     CHECK(bodyPosition.y + bodySize.y <= footerPosition.y + PixelTolerance);
     CHECK(footerPosition.y + footerSize.y <= panelPosition.y + panelSize.y + PixelTolerance);
     CheckScrollPane(fixture, *body);
+    CheckAdvancedEntry(document);
 }
 
 void RunScenario(RmlLayoutFixture& fixture, RmlTextLayoutAudit& audit, const std::string& markup,

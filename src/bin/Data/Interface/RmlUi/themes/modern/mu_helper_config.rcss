@@ -208,7 +208,24 @@
 #mhc_body .mh-check .checkbox-box { margin: 1px; }
 
 /* Advanced helper: panel-relative scroll surface; the existing dock/root owns scaling. */
-#helper_open_advanced { position: absolute; left: 16px; right: 16px; top: 170px; height: 28px; text-align: center; }
+/* The entry follows Other's controls in the scroll pane. Reference px match the
+   transformed window; the shared dp button would scale its text a second time. */
+#helper_open_advanced {
+	position: relative;
+	display: block;
+	width: auto;
+	height: auto;
+	min-height: 28px;
+	margin: 5px 0;
+	padding: 6px;
+	box-sizing: border-box;
+	font-family: "token(font-body)";
+	font-size: 11px;
+	line-height: 1.25;
+	white-space: normal;
+	word-break: break-word;
+	text-align: center;
+}
 #helper_advanced { position: absolute; left: 12px; right: 12px; top: 76px; bottom: 44px; padding: 6px; box-sizing: border-box; overflow: hidden auto; color: token(text-primary); background-color: token(surface-control); pointer-events: auto; }
 #helper_advanced.hidden, #helper_open_advanced.hidden, #helper_advanced .hidden { display: none; }
 #helper_advanced label, #helper_advanced input, #helper_advanced .btn { display: block; width: 100%; box-sizing: border-box; margin-bottom: 5px; }
