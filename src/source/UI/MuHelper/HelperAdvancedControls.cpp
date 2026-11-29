@@ -36,8 +36,9 @@ int OrderIndex(const std::array<int, 3>& order)
 void HelperAdvancedControls::Dirty()
 {
     SyncDropdownLabels();
-    if (m_handle)
-        m_handle.DirtyAllVariables();
+    if (m_markDirty)
+        for (const auto& field : m_boundFields)
+            m_markDirty(field);
 }
 
 void HelperAdvancedControls::Fail()
@@ -219,16 +220,20 @@ void HelperAdvancedControls::Update()
          << stats.Pickups()[0] << " / " << stats.Pickups()[1] << " / " << stats.Pickups()[2] << "\n"
          << stats.PotionRequests() << " / " << stats.Recoveries();
     m_statistics = text.str();
-    if (m_handle)
-        m_handle.DirtyVariable("adv_statistics");
+    if (m_markDirty)
+        m_markDirty("adv_statistics");
 }
 
 void HelperAdvancedControls::Bind(Rml::DataModelConstructor& c, std::function<bool()> commit,
-                                  std::function<void(const MUHelper::ConfigData&)> apply)
+                                  std::function<void(const MUHelper::ConfigData&)> apply,
+                                  std::function<void(const Rml::String&)> markDirty)
 {
     m_commit = std::move(commit);
     m_apply = std::move(apply);
-    m_handle = c.GetModelHandle();
+    // The owner binder clears its handle on every model teardown, including failed rebuilds.
+    // Never retain a second raw Rml handle beyond that lifecycle.
+    m_markDirty = std::move(markDirty);
+    m_boundFields.clear();
     BindChoices(c);
     BindProfileFields(c);
     BindLootFields(c);
@@ -248,8 +253,8 @@ void HelperAdvancedControls::BindChoices(Rml::DataModelConstructor& c)
 
 void HelperAdvancedControls::BindProfileFields(Rml::DataModelConstructor& c)
 {
-    c.Bind("adv_name", &m_profileName);
-    c.Bind("adv_profiles", &m_profileChoices);
+    BindValue(c, "adv_name", &m_profileName);
+    BindValue(c, "adv_profiles", &m_profileChoices);
     m_slots.clear();
     m_slots.push_back({-1, Core::Text::ToUtf8(I18N::Game::HelperAny)});
     const wchar_t* slotNames[] = {I18N::Game::HelperMainHand, I18N::Game::HelperOffHand, I18N::Game::HelperHelm,
@@ -258,50 +263,50 @@ void HelperAdvancedControls::BindProfileFields(Rml::DataModelConstructor& c)
                                   I18N::Game::HelperPendant,  I18N::Game::HelperRing};
     for (std::size_t i = 0; i < std::size(slotNames); ++i)
         m_slots.push_back({static_cast<int>(i), Core::Text::ToUtf8(slotNames[i])});
-    c.Bind("adv_slots", &m_slots);
-    c.Bind("adv_target_profile", &m_targetProfile);
-    c.Bind("adv_status", &m_status);
-    c.Bind("adv_search", &m_search);
-    c.Bind("adv_items", &m_items);
-    c.Bind("adv_rules", &m_rules);
+    BindValue(c, "adv_slots", &m_slots);
+    BindValue(c, "adv_target_profile", &m_targetProfile);
+    BindValue(c, "adv_status", &m_status);
+    BindValue(c, "adv_search", &m_search);
+    BindValue(c, "adv_items", &m_items);
+    BindValue(c, "adv_rules", &m_rules);
 }
 
 void HelperAdvancedControls::BindLootFields(Rml::DataModelConstructor& c)
 {
-    c.Bind("adv_rule_index", &m_ruleIndex);
-    c.Bind("adv_type", &m_rule.type);
-    c.Bind("adv_minimum", &m_rule.minimumLevel);
-    c.Bind("adv_exact", &m_rule.exactLevel);
-    c.Bind("adv_luck", &m_rule.luck);
-    c.Bind("adv_excellent", &m_rule.excellent);
-    c.Bind("adv_ancient", &m_rule.ancient);
-    c.Bind("adv_slot", &m_rule.slot);
-    c.Bind("adv_priority", &m_rule.priority);
-    c.Bind("adv_exclude", &m_rule.exclude);
-    c.Bind("adv_family", &m_family);
-    c.Bind("adv_restrict", &m_settings.restrictToRules);
-    c.Bind("adv_reserve", &m_settings.reserveCells);
-    c.Bind("adv_scarce", &m_settings.scarcePriority);
+    BindValue(c, "adv_rule_index", &m_ruleIndex);
+    BindValue(c, "adv_type", &m_rule.type);
+    BindValue(c, "adv_minimum", &m_rule.minimumLevel);
+    BindValue(c, "adv_exact", &m_rule.exactLevel);
+    BindValue(c, "adv_luck", &m_rule.luck);
+    BindValue(c, "adv_excellent", &m_rule.excellent);
+    BindValue(c, "adv_ancient", &m_rule.ancient);
+    BindValue(c, "adv_slot", &m_rule.slot);
+    BindValue(c, "adv_priority", &m_rule.priority);
+    BindValue(c, "adv_exclude", &m_rule.exclude);
+    BindValue(c, "adv_family", &m_family);
+    BindValue(c, "adv_restrict", &m_settings.restrictToRules);
+    BindValue(c, "adv_reserve", &m_settings.reserveCells);
+    BindValue(c, "adv_scarce", &m_settings.scarcePriority);
 }
 
 void HelperAdvancedControls::BindCombatFields(Rml::DataModelConstructor& c)
 {
-    c.Bind("adv_smart", &m_settings.smartCombat);
+    BindValue(c, "adv_smart", &m_settings.smartCombat);
     m_orders.clear();
     for (std::size_t i = 0; i < Orders.size(); ++i)
         m_orders.push_back({static_cast<int>(i), std::to_string(Orders[i][0] + 1) + " > " +
                                                      std::to_string(Orders[i][1] + 1) + " > " +
                                                      std::to_string(Orders[i][2] + 1)});
-    c.Bind("adv_orders", &m_orders);
-    c.Bind("adv_single", &m_singleOrder);
-    c.Bind("adv_area", &m_areaOrder);
-    c.Bind("adv_area_count", &m_settings.areaMonsterCount);
-    c.Bind("adv_mana_reserve", &m_settings.manaReservePercent);
-    c.Bind("adv_ag_reserve", &m_settings.agReservePercent);
-    c.Bind("adv_mana_potion", &m_settings.manaPotion);
-    c.Bind("adv_mana_threshold", &m_settings.manaPotionPercent);
-    c.Bind("adv_stop", &m_settings.emergencyStopPercent);
-    c.Bind("adv_statistics", &m_statistics);
+    BindValue(c, "adv_orders", &m_orders);
+    BindValue(c, "adv_single", &m_singleOrder);
+    BindValue(c, "adv_area", &m_areaOrder);
+    BindValue(c, "adv_area_count", &m_settings.areaMonsterCount);
+    BindValue(c, "adv_mana_reserve", &m_settings.manaReservePercent);
+    BindValue(c, "adv_ag_reserve", &m_settings.agReservePercent);
+    BindValue(c, "adv_mana_potion", &m_settings.manaPotion);
+    BindValue(c, "adv_mana_threshold", &m_settings.manaPotionPercent);
+    BindValue(c, "adv_stop", &m_settings.emergencyStopPercent);
+    BindValue(c, "adv_statistics", &m_statistics);
 }
 
 void HelperAdvancedControls::BindEvents(Rml::DataModelConstructor& c)
@@ -372,8 +377,8 @@ void HelperAdvancedControls::RegisterDropdown(Rml::DataModelConstructor& c, cons
     auto& dropdown = m_dropdowns[key];
     dropdown.value = &value;
     dropdown.choices = &choices;
-    c.Bind("adv_display_" + key, &dropdown.display);
-    c.Bind("adv_choices_" + key, &choices);
+    BindValue(c, "adv_display_" + key, &dropdown.display);
+    BindValue(c, "adv_choices_" + key, &choices);
 }
 
 void HelperAdvancedControls::SyncDropdownLabels()
@@ -405,8 +410,8 @@ void HelperAdvancedControls::BindDropdowns(Rml::DataModelConstructor& c)
     m_dropdowns.clear();
     m_staticChoices.clear();
     m_openDropdown.clear();
-    c.Bind("adv_page", &m_page);
-    c.Bind("adv_open_dropdown", &m_openDropdown);
+    BindValue(c, "adv_page", &m_page);
+    BindValue(c, "adv_open_dropdown", &m_openDropdown);
     m_staticChoices["adv_page"] = {
         {0, m_labels["profiles"]}, {1, m_labels["loot"]}, {2, m_labels["combat"]}, {3, m_labels["stats"]}};
     RegisterDropdown(c, "adv_page", m_page, m_staticChoices["adv_page"]);
@@ -500,7 +505,7 @@ void HelperAdvancedControls::BindLabels(Rml::DataModelConstructor& c)
     for (const auto& [key, value] : labels)
     {
         m_labels[key] = Core::Text::ToUtf8(value);
-        c.Bind(std::string("adv_label_") + key, &m_labels[key]);
+        BindValue(c, std::string("adv_label_") + key, &m_labels[key]);
     }
 }
 } // namespace UI::MuHelper

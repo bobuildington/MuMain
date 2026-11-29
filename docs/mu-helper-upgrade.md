@@ -159,6 +159,12 @@ kill/consumed potion. No periodic database writes or additional stat packets.
 - [x] Final RML syntax, theme drift, inline-geometry and transform guards passed;
       both themes' four offline HTML layout states were rendered and reviewed.
       These are layout previews, not in-game acceptance evidence.
+- [x] Additional local preflight (2026-11-29): all 16 changed C++ translation
+      units, including the native test sources, compiled to Linux x64 objects
+      with Zig 0.14.1/Clang, C++20 and warnings as errors. Real pinned SDL/RmlUi/
+      GLM/spdlog headers, the actual generated localization accessors and the
+      NuGet v0.11.0 wire-size guards were used. This is compile-only validation,
+      not Windows/macOS linking or native test execution.
 - [ ] Native Windows build and integration tests: profile storage/legacy packet,
       smart combat and existing automation regressions. NOT RUN locally: no MSVC.
 - [ ] Native in-game visual/input checks and existing-protocol launch/connect check.
@@ -211,6 +217,27 @@ Next: push the approved isolated branch and open a draft PR against the owner's
 fork for hosted builds. Inspect the exact revision's compiler/test results and fix
 any native compiler/test failures, then provide an explicitly separate test client
 and the acceptance checklist below. Never overwrite the owner's running client.
+
+## Native-build failure review — 2026-11-29
+
+CI run 46269123649 passed Quality Gates. Windows, Linux and macOS all stopped
+at the same resource-admission expression: a legacy unparenthesized macro could
+not accept the object-address argument. Direct lookup through the existing buff
+map fixes that expression without changing the separate buff movement work.
+A focused native regression covers the active Infinity Arrow mana surcharge.
+
+Before another hosted build, the source/API review also corrected advanced UI
+refreshes to use the window's lifecycle-safe binder (including theme teardown),
+and the profile-storage test now sets SDL's cached environment explicitly before
+resolving its isolated temporary user folder. A temporary local .NET 9 copy of
+ResxGen produced the actual localization headers for the preflight; the original
+.NET 10 project and runtime requirements were not changed.
+
+The 73 static checks passed (the hook fixture needed Ninja selected on this PC),
+the existing 11 runnable logic cases/119 assertions passed, and the affected
+translation units are recompiled after corrections. The hosted full link,
+integration tests and in-game acceptance remain required. No Pi or installed
+client changes are part of this correction.
 
 ## Owner acceptance checks after a successful native build
 

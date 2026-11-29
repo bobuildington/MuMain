@@ -519,7 +519,8 @@ void CMuHelperConfigWindow::BindRmlModel(Rml::DataModelConstructor& c, MuHelperC
             UI::MuHelper::StagedConfig() = config;
             ApplyConfig();
             g_MuHelper.Save(config);
-        });
+        },
+        [this](const Rml::String& field) { m_RmlView.MarkDirty(field); });
     c.Bind("text_px", &model.textPx);
 
     c.Bind("active_tab", &model.activeTab);

@@ -15,7 +15,10 @@ TEST_CASE("Helper profiles survive a new store, isolate characters, and preserve
         std::filesystem::temp_directory_path() /
         ("mu-helper-profile-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directory(root);
-    REQUIRE(SDL_setenv_unsafe("MU_USER_FOLDER", root.string().c_str(), 1) == 0);
+    // UserFolder reads SDL's cached environment, not the process-only unsafe setter.
+    const auto rootUtf8 = root.u8string();
+    REQUIRE(SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MU_USER_FOLDER",
+                                       reinterpret_cast<const char*>(rootUtf8.c_str()), true));
     // Never write the real user's preferences if another initializer resolved the folder early.
     REQUIRE(Core::Platform::UserFolder() == std::filesystem::absolute(root));
     MUHelper::ConfigData legacy;
