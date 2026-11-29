@@ -1018,7 +1018,11 @@ void AttackRagefighter(CHARACTER* pCha, int nSkill, float fDistance)
     else
         g_MovementSkill.m_iTarget = -1;
 
-    g_ConsoleDebug->Write(MCD_SEND, L"AttackRagefighter ID : %d, Success : %d, SelectedCharacter: %d %d | 5d", nSkill, bSuccess, SelectedCharacter, CharactersClient[SelectedCharacter].Dead, bCheckAttack);
+    const int targetDead = SelectedCharacter >= 0 && SelectedCharacter < MAX_CHARACTERS_CLIENT
+                               ? CharactersClient[SelectedCharacter].Dead
+                               : -1;
+    g_ConsoleDebug->Write(MCD_SEND, L"AttackRagefighter ID : %d, Success : %d, SelectedCharacter: %d %d | 5d", nSkill,
+                          bSuccess, SelectedCharacter, targetDead, bCheckAttack);
 
     if (bSuccess)
     {
