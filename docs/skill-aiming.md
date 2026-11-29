@@ -2,6 +2,11 @@
 
 How a held right button aims a skill at the cursor.
 
+The MU Helper uses its own aim while casting. Self buffs and party buffs
+centered on the caster stay on the caster's tile, even when the mouse points
+at a different character, a wall, or ground outside the map. Targeted ally
+skills still approach their selected party member when a path is available.
+
 ## Direction skills beyond their range
 
 Some skills only take a *direction* from the cursor: they fire toward it or around the caster and hit whatever is in the way, rather than a chosen creature or spot. When the cursor is beyond such a skill's range, the aim point is pulled back toward the hero along the same line, so the skill fires in that direction instead of doing nothing.

@@ -77,7 +77,8 @@ def build_plan(event_name, ref, repository, event, paths):
     if release and event_name == "schedule":
         release = scheduled_release_needed()
     pull_request = event_name == "pull_request"
-    draft = pull_request and event["pull_request"]["draft"]
+    # Fork owners need test builds before they can capture the gameplay evidence required for review.
+    draft = pull_request and event["pull_request"]["draft"] and repository == UPSTREAM_REPOSITORY
     # Asset PRs still need native tests that load data and render shipped documents.
     native = not draft and (
         needs_native_build(paths)

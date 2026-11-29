@@ -257,6 +257,29 @@ TEST_CASE("A buff that cannot be cast does not starve later helper actions [help
     CHECK(submittedCasts[1].first == Primary);
 }
 
+TEST_CASE("All Rage Fighter buff slots yield to combat after a cast or failure [helper_actions]")
+{
+    for (const auto result : {GameLogic::Automation::SkillResult::Cast, GameLogic::Automation::SkillResult::Refused,
+                              GameLogic::Automation::SkillResult::NoPath, GameLogic::Automation::SkillResult::Blocked,
+                              GameLogic::Automation::SkillResult::NotReady})
+    {
+        HelperActionFixture fixture;
+        auto config = MUHelper::g_MuHelper.GetConfig();
+        config.aiBuff = {AT_SKILL_ATT_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES, AT_SKILL_DEF_UP_OURFORCES};
+        MUHelper::g_MuHelper.Load(config);
+        for (const auto skill : config.aiBuff)
+            castResults[static_cast<ActionSkillType>(skill)] = result;
+        for (const auto skill : config.aiBuff)
+        {
+            submittedCasts.clear();
+            fixture.Tick();
+            REQUIRE(submittedCasts.size() == 2);
+            CHECK(submittedCasts.front().first == static_cast<ActionSkillType>(skill));
+            CHECK(submittedCasts.back().first == Primary);
+        }
+    }
+}
+
 TEST_CASE("Starting the helper finds monsters that were already in view [helper_actions]")
 {
     HelperActionFixture fixture;
