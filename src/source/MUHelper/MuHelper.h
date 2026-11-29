@@ -8,9 +8,11 @@
 #include <atomic>
 #include <chrono>
 #include <map>
+#include <utility>
 
 #include "MuHelperData.h"
 #include "GameLogic/Automation/AttackSkillRotation.h"
+#include "MUHelper/HelperSessionStats.h"
 
 namespace MUHelper
 {
@@ -55,6 +57,14 @@ public:
 
     // One helper step at `now`; TimerProc passes the current time.
     void Tick(std::chrono::steady_clock::time_point now);
+    HelperSessionStats& Statistics()
+    {
+        return m_statistics;
+    }
+    bool TakePendingPickup()
+    {
+        return std::exchange(m_pendingPickup, false);
+    }
 
 private:
     void Work();
@@ -91,10 +101,17 @@ private:
     ActionSkillType GetHealingSkill();
     ActionSkillType GetDrainLifeSkill();
     bool HasAssignedBuffSkill();
+    bool CheckSurvival();
+    void RecoverStalledLootWalk();
     bool IsSelfPositionSkill(ActionSkillType iSkill);
 
 private:
     ConfigData m_config;
+    HelperSessionStats m_statistics;
+    bool m_pendingPickup = false;
+    std::chrono::steady_clock::time_point m_lastPotionRequest{};
+    std::chrono::steady_clock::time_point m_lastWalkProgress{};
+    POINT m_lastWalkTile{};
     POINT m_posOriginal;
     std::thread m_timerThread;
     std::atomic<bool> m_bActive;

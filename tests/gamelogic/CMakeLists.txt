@@ -232,3 +232,30 @@ mu_add_test(
         test_key_configuration_gate.cpp
         ${CMAKE_SOURCE_DIR}/src/source/GameLogic/KeyConfiguration/KeyConfigurationGate.cpp
 )
+
+mu_add_test(
+    NAME test_helper_policy
+    SOURCES
+        test_helper_policy.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/MUHelper/HelperLootRule.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/MUHelper/HelperSettings.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/MUHelper/HelperProfileDocument.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/MUHelper/HelperSessionStats.cpp
+)
+target_include_directories(test_helper_policy PRIVATE ${CMAKE_SOURCE_DIR}/src/ThirdParty)
+
+mu_add_test(
+    NAME test_helper_profile_storage
+    SOURCES
+        test_helper_profile_storage.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)
+
+mu_add_test(
+    NAME test_helper_smart_combat
+    SOURCES
+        test_helper_smart_combat.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient
+)

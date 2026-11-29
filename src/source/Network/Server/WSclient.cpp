@@ -129,6 +129,7 @@ using namespace mu::ui::window;
 #include "Dotnet/Connection.h"
 
 #include "MUHelper/MuHelper.h"
+#include "Data/GameData/ItemData/ItemDatabase.h"
 #include "Network/Server/ServerListManager.h"
 #include "Network/Server/ServerMessageTexts.h"
 #include "Network/Server/GuildRelationshipRequest.h"
@@ -5899,6 +5900,8 @@ BOOL ReceiveDieExp(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 
     App::Control::Events::RecordDeathOf(Key, HeroKey);
     App::Control::Events::RecordExperienceGain(Exp, Damage);
+    MUHelper::g_MuHelper.Statistics().Award(
+        Exp, gCharacterManager.IsMasterExperienceActive(CharacterAttribute->Class, CharacterAttribute->Level), true);
 
     if (gCharacterManager.IsMasterExperienceActive(CharacterAttribute->Class, CharacterAttribute->Level) == true)
     {
@@ -5976,6 +5979,8 @@ BOOL ReceiveDieExpLarge(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 
     killedObject->Dead = 1;
     killedObject->Movement = false;
+    MUHelper::g_MuHelper.Statistics().Award(addedExperience, experienceType == eExperienceType_Master,
+                                            Hero->Key == killerId);
 
     switch (experienceType)
     {
@@ -6109,6 +6114,8 @@ void ReceiveDie(const BYTE* ReceiveBuffer, int Size)
     c->m_byDieType = SkillType;
 
     App::Control::Events::RecordDeathOf(Key, -1);
+    if (c == Hero)
+        MUHelper::g_MuHelper.Statistics().Death();
 
     if (gMapManager.InBloodCastle() == true)
     {
@@ -6277,6 +6284,7 @@ void RequestInventorySync()
 extern int ItemKey;
 void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
 {
+    const bool helperPickup = MUHelper::g_MuHelper.TakePendingPickup();
     // Any reply answers the pending pick up, also one which can't be read:
     // otherwise no further pick up is sent until the next login.
     SendGetItem = -1;
@@ -6316,6 +6324,8 @@ void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
 
             if (getGold > 0)
             {
+                if (helperPickup)
+                    MUHelper::g_MuHelper.Statistics().Pickup(0);
                 mu_swprintf(szMessage, L"%d %ls %ls", getGold, I18N::Game::Zen, I18N::Game::Obtained);
                 UI::Chat::PostSystem(szMessage, mu::ui::window::TYPE_SYSTEM_MESSAGE);
                 // Zen picked up sounds like a picked-up item; the original
@@ -6370,6 +6380,9 @@ void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
             UI::Chat::PostSystem(szMessage, mu::ui::window::TYPE_SYSTEM_MESSAGE);
 
             int Type = pickedItem->Type;
+            if (helperPickup)
+                MUHelper::g_MuHelper.Statistics().Pickup(
+                    g_ItemDatabase.GetSlot(Type) != Data::Items::ItemSlot::None ? 1 : 2);
             if (GameLogic::Items::IsJewelItem(pickedItem))
                 PlayBuffer(SOUND_JEWEL01, &Hero->Object);
             else if (Type == ITEM_GEMSTONE)

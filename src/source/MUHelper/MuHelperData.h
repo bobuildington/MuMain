@@ -5,6 +5,7 @@
 #include <array>
 #include <string>
 #include "Network/Server/WSclient.h"
+#include "MUHelper/HelperSettings.h"
 
 namespace MUHelper
 {
@@ -105,11 +106,14 @@ namespace MUHelper
 		bool bAutoAcceptFriend = false;
 		bool bAutoAcceptGuild = false;
 		bool bFallbackBasicAttack = true;
-	} ConfigData;
+        // Client-local only. ConfigDataSerDe retains the original packet layout.
+        HelperSettings advanced;
+    } ConfigData;
 
-	class ConfigDataSerDe {
-	public:
+    class ConfigDataSerDe
+    {
+    public:
 		static void Serialize(const ConfigData& domain, PRECEIVE_MUHELPER_DATA& packet);
 		static void Deserialize(const PRECEIVE_MUHELPER_DATA& packet, ConfigData& domain);
-	};
+    };
 }

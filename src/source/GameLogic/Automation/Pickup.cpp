@@ -7,6 +7,7 @@
 #include "Engine/Object/ZzzInterface.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Network/Server/WSclient.h"
+#include "MUHelper/HelperSettings.h"
 
 #include <cmath>
 
@@ -37,8 +38,12 @@ PickupResult PickUpItem(int itemIndex, int maximumDistance)
         return PickupResult::Gone;
     }
 
-    const int dropX = (int)(drop->Object.Position[0] / TERRAIN_SCALE);
-    const int dropY = (int)(drop->Object.Position[1] / TERRAIN_SCALE);
+    const double tileX = drop->Object.Position[0] / TERRAIN_SCALE;
+    const double tileY = drop->Object.Position[1] / TERRAIN_SCALE;
+    if (!MUHelper::ValidHelperTile(tileX, tileY))
+        return PickupResult::NoPath;
+    const int dropX = static_cast<int>(tileX);
+    const int dropY = static_cast<int>(tileY);
 
     if (TileDistance(Hero->PositionX, Hero->PositionY, dropX, dropY) > maximumDistance)
     {

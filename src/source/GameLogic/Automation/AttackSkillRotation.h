@@ -29,6 +29,8 @@ public:
     static constexpr int SlotCount = 3;
 
 private:
+    ActionSkillType SelectPrioritySlot(const MUHelper::_PetAttackConfig& config, int secondsElapsed, std::size_t nearby,
+                                       int previousSlot);
     int SelectTriggeredSlot(const MUHelper::_PetAttackConfig& config, int secondsElapsed, std::size_t nearby,
                             std::size_t attacking);
 

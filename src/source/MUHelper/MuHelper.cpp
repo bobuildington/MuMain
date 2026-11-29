@@ -26,6 +26,7 @@
 #include "Scenes/SceneCore.h"
 
 #include "MuHelper.h"
+#include "MUHelper/HelperInventory.h"
 
 constexpr int MAX_ACTIONABLE_DISTANCE = 10;
 constexpr int DEFAULT_DURABILITY_THRESHOLD = 50;
@@ -115,6 +116,11 @@ namespace MUHelper
             return;
         }
 
+        if (Hero == nullptr || Hero->Dead > 0)
+            return;
+        m_statistics.Start(std::chrono::steady_clock::now());
+        m_lastWalkProgress = std::chrono::steady_clock::now();
+        m_lastWalkTile = {Hero->PositionX, Hero->PositionY};
         m_attackSkills.Reset();
         m_iTotalCost = 0;
         m_iComboState = 0;
@@ -155,6 +161,7 @@ namespace MUHelper
 
     void CMuHelper::Stop()
     {
+        m_statistics.Pause(std::chrono::steady_clock::now());
         m_bActive = false;
         g_ConsoleDebug->Write(MCD_NORMAL, L"[MU Helper] Stopped");
     }
@@ -162,6 +169,7 @@ namespace MUHelper
     void CMuHelper::EndSession()
     {
         Stop();
+        m_pendingPickup = false;
         DeleteAllTargets();
         _itemsLock.lock();
         m_setItems.clear();
@@ -175,12 +183,16 @@ namespace MUHelper
 
     void CMuHelper::Tick(std::chrono::steady_clock::time_point now)
     {
-        if (!m_bActive || Hero == nullptr || SceneFlag != MAIN_SCENE)
+        if (!m_bActive || Hero == nullptr || CharacterAttribute == nullptr || SceneFlag != MAIN_SCENE)
         {
             return;
         }
 
         m_now = now;
+
+        if (!CheckSurvival())
+            return;
+        RecoverStalledLootWalk();
 
         if (Hero->SafeZone)
         {
@@ -641,6 +653,8 @@ namespace MUHelper
 
     int CMuHelper::ConsumePotion()
     {
+        if (m_now - m_lastPotionRequest < std::chrono::milliseconds(m_config.advanced.potionIntervalMs))
+            return 1;
         int64_t iLife = CharacterAttribute->Life;
         int64_t iLifeMax = CharacterAttribute->LifeMax;
 
@@ -653,11 +667,61 @@ namespace MUHelper
                 if (iPotionIndex != -1)
                 {
                     SendRequestUse(iPotionIndex, 0);
+                    m_lastPotionRequest = m_now;
+                    m_statistics.PotionRequest();
+                    return 1;
                 }
             }
         }
 
+        if (m_config.advanced.manaPotion && AtResourceThreshold(CharacterAttribute->Mana, CharacterAttribute->ManaMax,
+                                                                m_config.advanced.manaPotionPercent))
+        {
+            const int potion = g_pMyInventory->FindManaItemIndex();
+            if (potion != -1)
+            {
+                SendRequestUse(potion, 0);
+                m_lastPotionRequest = m_now;
+                m_statistics.PotionRequest();
+            }
+        }
         return 1;
+    }
+
+    bool CMuHelper::CheckSurvival()
+    {
+        const bool dead = Hero->Dead > 0;
+        const auto threshold = m_config.advanced.emergencyStopPercent;
+        const bool emergency =
+            threshold > 0 && AtResourceThreshold(CharacterAttribute->Life, CharacterAttribute->LifeMax, threshold);
+        if (!dead && !emergency)
+            return true;
+        if (!dead)
+            LetHeroStop();
+        TriggerStop();
+        Stop();
+        return false;
+    }
+
+    void CMuHelper::RecoverStalledLootWalk()
+    {
+        constexpr auto StuckAfter = std::chrono::seconds(6);
+        if (m_iCurrentItem == MAX_ITEMS || !Hero->Movement || m_lastWalkTile.x != Hero->PositionX ||
+            m_lastWalkTile.y != Hero->PositionY)
+        {
+            m_lastWalkTile = {Hero->PositionX, Hero->PositionY};
+            m_lastWalkProgress = m_now;
+            return;
+        }
+        if (m_now - m_lastWalkProgress < StuckAfter)
+            return;
+        LetHeroStop();
+        m_itemRetryAt[m_iCurrentItem] = m_now + PICKUP_REQUEST_RETRY_DELAY;
+        if (++m_itemPickupRequests[m_iCurrentItem] >= MAX_PICKUP_REQUESTS)
+            DeleteItem(m_iCurrentItem);
+        m_iCurrentItem = MAX_ITEMS;
+        m_lastWalkProgress = m_now;
+        m_statistics.Recovery();
     }
 
     int CMuHelper::RecoverHealth()
@@ -1055,6 +1119,7 @@ namespace MUHelper
         {
         case PickupResult::Requested:
         {
+            m_pendingPickup = true;
             // The server's removal packet forgets the drop. A refused one (full inventory, someone else's
             // loot) is retried with a doubling delay, then given up so it cannot keep pulling the hero back.
             const int iRequests = ++m_itemPickupRequests[m_iCurrentItem];
@@ -1071,6 +1136,12 @@ namespace MUHelper
             DeleteItem(m_iCurrentItem);
             return 1;
         case PickupResult::NoPath:
+            m_statistics.Recovery();
+            if (++m_itemPickupRequests[m_iCurrentItem] >= MAX_PICKUP_REQUESTS)
+            {
+                DeleteItem(m_iCurrentItem);
+                return 1;
+            }
             m_itemRetryAt[m_iCurrentItem] = m_now + PICKUP_RETRY_DELAY;
             m_iCurrentItem = MAX_ITEMS;
             return 1;
@@ -1093,7 +1164,11 @@ namespace MUHelper
         if (retry != m_itemRetryAt.end() && now < retry->second)
             return false;
 
-        return GameLogic::Automation::ShouldPickUpHelperItem(m_config, &Items[iItemId].Item);
+        if (iItemId < 0 || iItemId >= MAX_ITEMS || !Items[iItemId].Object.Live)
+            return false;
+        auto* item = &Items[iItemId].Item;
+        const int priority = GameLogic::Automation::HelperItemPriority(m_config, item);
+        return priority >= 0 && InventoryAllowsPickup(item, priority, m_config.advanced);
     }
 
     void CMuHelper::AddItem(int iItemId, POINT posWhere)
@@ -1123,6 +1198,7 @@ namespace MUHelper
     {
         int iClosestItemId = MAX_ITEMS;
         int iMinDistance = m_config.iObtainingRange;
+        int highestPriority = -1;
 
         std::set<int> setItems;
         {
@@ -1138,12 +1214,19 @@ namespace MUHelper
                 continue;
             }
 
-            int iItemX = (int)(Items[iItemId].Object.Position[0] / TERRAIN_SCALE);
-            int iItemY = (int)(Items[iItemId].Object.Position[1] / TERRAIN_SCALE);
+            const double tileX = Items[iItemId].Object.Position[0] / TERRAIN_SCALE;
+            const double tileY = Items[iItemId].Object.Position[1] / TERRAIN_SCALE;
+            if (!ValidHelperTile(tileX, tileY))
+                continue;
+            const int iItemX = static_cast<int>(tileX);
+            const int iItemY = static_cast<int>(tileY);
 
             int iDistance = ComputeDistanceBetween({ Hero->PositionX, Hero->PositionY }, { iItemX, iItemY });
-            if (iDistance <= iMinDistance)
+            const int priority = GameLogic::Automation::HelperItemPriority(m_config, &Items[iItemId].Item);
+            if (iDistance <= m_config.iObtainingRange &&
+                (priority > highestPriority || (priority == highestPriority && iDistance <= iMinDistance)))
             {
+                highestPriority = priority;
                 iMinDistance = iDistance;
                 iClosestItemId = iItemId;
             }
