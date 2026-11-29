@@ -207,15 +207,15 @@ Standalone policy build used from the client repository (PowerShell):
 
 ## Status / next resumable step
 
-SOURCE IMPLEMENTED; local policy/static validation passed. NOT COMPLETE: no full
-native build, native profile-storage/combat integration results or in-game acceptance
-yet. No live Pi/client/server/bot changes, releases or player exports. The approved
+SOURCE IMPLEMENTED; Windows, Linux and macOS compile/link and native helper
+profile-storage/combat tests passed in run 46274930469. NOT COMPLETE: the full test
+suite and in-game acceptance still need to pass. No live Pi/client/server/bot
+changes, releases or player exports. The approved
 source publication is the isolated `codex/mu-helper-upgrade` branch and draft PR;
 main is not authorized for a merge.
 
-Next: push the approved isolated branch and open a draft PR against the owner's
-fork for hosted builds. Inspect the exact revision's compiler/test results and fix
-any native compiler/test failures, then provide an explicitly separate test client
+Next: fix the remaining test failures on draft PR #2 and inspect the exact
+revision's hosted results, then provide an explicitly separate test client
 and the acceptance checklist below. Never overwrite the owner's running client.
 
 ## Native-build failure review — 2026-11-29
@@ -238,6 +238,27 @@ the existing 11 runnable logic cases/119 assertions passed, and the affected
 translation units are recompiled after corrections. The hosted full link,
 integration tests and in-game acceptance remain required. No Pi or installed
 client changes are part of this correction.
+
+## Test-fixture failure review — 2026-11-29
+
+Run 46274930469 compiled and linked on all three platforms; the helper policy,
+profile-storage and smart-combat tests passed. The text-layout baseline stopped
+before rendering because its projection did not supply advanced-helper bindings.
+The fixture now uses the advanced preview state, real localized labels, repeated
+dropdown choices and mixed text interpolation. Unknown bindings still fail; the
+existing 1,290 native layout scenarios and their geometry assertions are retained.
+Five source-only regression cases cover this projection, and all 50 localized
+documents were prepared locally with the actual generated localization headers.
+All 74 source-only checks passed, along with 11 policy cases / 119 assertions;
+the changed native layout test also compiled to an object against the real headers.
+
+Two Windows managed self-checks timed out waiting for an MSBuild server. All five
+managed self-checks now disable persistent build servers and share a CTest resource
+lock, retaining their existing assertions and timeouts. CMake's generated commands
+were checked for all five. Four programs, including both timed-out checks, passed
+locally in temporary .NET 9 copies (the installed SDK). The deferred-pipe check's
+packet dependency requires .NET 10 and cannot run on that SDK. Production projects
+still require .NET 10; all five must be confirmed in the next hosted run.
 
 ## Owner acceptance checks after a successful native build
 

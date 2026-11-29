@@ -7,6 +7,7 @@ title defects are reported.
 
 import argparse
 import copy
+import json
 import os
 from pathlib import Path
 import re
@@ -56,6 +57,21 @@ def translation(symbol, keys, localized):
     return value
 
 
+def advanced_helper_state(repo, keys, localized):
+    fixture = json.loads((repo / "tools/rml_preview_models/mu_helper_advanced.json").read_text(encoding="utf-8"))
+    state = {key: value for key, value in fixture["states"]["profiles"]["mu_helper_config"].items()
+             if key.startswith("adv_") and not key.startswith("adv_label_")}
+    source = (repo / "src/source/UI/MuHelper/HelperAdvancedControls.cpp").read_text(encoding="utf-8")
+    labels = re.findall(r'\{"(\w+)", I18N::Game::(\w+)\}', source)
+    state.update({"adv_label_" + name: translation(symbol, keys, localized)
+                  for name, symbol in labels})
+    pages = ("profiles", "loot", "combat", "stats")
+    for choice in state["adv_choices_adv_page"]:
+        choice["text"] = state["adv_label_" + pages[choice["id"]]]
+    state["adv_display_adv_page"] = state["adv_label_profiles"]
+    return state
+
+
 def event_state(window, source, keys, localized):
     title = "MessengerOfArchangel" if window == "blood_castle_enter" else "DevilSquare"
     lines = re.search(r'const std::vector<std::wstring> lines = \{(.*?)\};', source, re.S)
@@ -93,9 +109,13 @@ def expand_repeat(root, attribute, texts):
     raise ValueError(f"Missing repeated template: {attribute}")
 
 
-def project_attributes(element):
+def project_attributes(element, state):
     for name, value in list(element.attrib.items()):
         if name == "data-class-hidden":
+            match = re.fullmatch(r"(adv_page|adv_open_dropdown) != (\d+|'[\w_]+')", value)
+            if match:
+                expected = int(match[2]) if match[2].isdigit() else match[2][1:-1]
+                value = str(state[match[1]] != expected).lower()
             element.set("data-audit-hidden", value)
         elif name == "data-class-summoner":
             element.set("data-audit-summoner", "true")
@@ -108,22 +128,49 @@ def project_attributes(element):
             element.attrib.pop(name)
 
 
+def interpolate(text, state):
+    def replace(match):
+        key = match[1]
+        if key not in state:
+            raise ValueError(f"Unpopulated text: {key}")
+        return str(state[key])
+    result = re.sub(r'\{\{([\w.]+)\}\}', replace, text)
+    if "{{" in result or "}}" in result:
+        raise ValueError(f"Unrecognised template: {text}")
+    return result
+
+
+def expand_choices(root, state):
+    for parent in list(root.iter()):
+        for element in list(parent):
+            expression = element.attrib.get("data-for", "")
+            match = re.fullmatch(r"choice : (adv_choices_\w+)", expression)
+            if not match:
+                continue
+            index = list(parent).index(element)
+            parent.remove(element)
+            for offset, choice in enumerate(state[match[1]]):
+                clone = copy.deepcopy(element)
+                clone.attrib.pop("data-for")
+                project_markup(clone, state | {"choice." + key: value for key, value in choice.items()})
+                parent.insert(index + offset, clone)
+
+
 def project_markup(root, state):
     leftovers = {"labels.seconds": "s", "shop_owner_text": "Shop owner",
                  "title": "Personal Store", "c.count": "", "it.name": "",
                  "hunt_range": "6", "pick_range": "6"}
+    state = leftovers | state
+    expand_choices(root, state)
     for element in root.iter():
-        if element.text and "{{" in element.text:
-            expression = re.fullmatch(r'\s*\{\{([\w.]+)\}\}\s*', element.text)
-            if not expression:
-                raise ValueError(f"Unrecognised template: {element.text}")
-            key = expression[1]
-            if key not in state and key not in leftovers:
-                raise ValueError(f"Unpopulated text: {key}")
-            element.text = state.get(key, leftovers.get(key))
+        for field in ("text", "tail"):
+            text = getattr(element, field)
+            if text and "{{" in text:
+                setattr(element, field, interpolate(text, state))
         if "data-value" in element.attrib:
-            element.set("value", "10" if element.attrib["data-value"] != "item_name" else "")
-        project_attributes(element)
+            key = element.attrib["data-value"]
+            element.set("value", str(state.get(key, "10" if key != "item_name" else "")))
+        project_attributes(element, state)
 
 
 def prepare_document(repo, theme, window, keys, localized):
@@ -141,6 +188,8 @@ def prepare_document(repo, theme, window, keys, localized):
     state = {name: translation(symbol, keys, localized)
              for name, symbol in source_bindings(source).items()}
     state.setdefault("title", translation("PersonalStore", keys, localized))
+    if window == "mu_helper_config":
+        state.update(advanced_helper_state(repo, keys, localized))
     if window.endswith("_enter"):
         state, description, buttons = event_state(window, source, keys, localized)
         expand_repeat(root, "line : lines", description)

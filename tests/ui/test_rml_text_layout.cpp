@@ -31,12 +31,18 @@ constexpr size_t DevilLevelCount = 7;
 
 bool Hidden(const std::string& expression, int tab, const UI::MuHelper::ClassFeatures& features)
 {
-    if (expression == "active_tab == 0") return tab == 0;
-    for (int index = 0; index < 3; ++index)
-        if (expression == "active_tab != " + std::to_string(index)) return tab != index;
-    const std::map<std::string, bool> flags = {{"skill3", features.skill3}, {"combo", features.combo},
-        {"pet", features.pet}, {"party", features.party}, {"auto_heal", features.autoHeal},
-        {"drain_life", features.drainLife}};
+    if (expression == "true")
+        return true;
+    if (expression == "false")
+        return false;
+    if (expression == "active_tab == 0")
+        return tab == 0;
+    for (int index = 0; index < 4; ++index)
+        if (expression == "active_tab != " + std::to_string(index))
+            return tab != index;
+    const std::map<std::string, bool> flags = {
+        {"skill3", features.skill3}, {"combo", features.combo},        {"pet", features.pet},
+        {"party", features.party},   {"auto_heal", features.autoHeal}, {"drain_life", features.drainLife}};
     constexpr const char* Prefix = "!features.";
     if (expression.starts_with(Prefix))
     {
