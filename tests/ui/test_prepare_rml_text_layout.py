@@ -71,8 +71,8 @@ class TextProjectionTest(unittest.TestCase):
             with self.subTest(locale=locale):
                 state = layout.advanced_helper_state(ROOT, keys, localized)
                 self.assertEqual(state["adv_label_title"], localized["HelperAdvanced"])
-                self.assertEqual(state["adv_display_adv_page"], localized["HelperProfiles"])
-                self.assertEqual(len(state["adv_choices_adv_page"]), 4)
+                self.assertEqual(state["adv_label_profiles"], localized["HelperProfiles"])
+                self.assertEqual(state["adv_selected_profile"], 0)
 
 
 if __name__ == "__main__":

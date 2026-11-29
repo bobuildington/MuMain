@@ -56,8 +56,7 @@ int HelperItemPriority(const MUHelper::ConfigData& config, ITEM* item)
                                          item->HasLuck,
                                          IsExcellentItem(item),
                                          IsAncientItem(item)};
-    return MUHelper::PickupPriority(facts, config.advanced.lootRules, config.advanced.restrictToRules,
-                                    LegacyPickup(config, item));
+    return MUHelper::PickupPriority(facts, config.advanced.lootRules, false, LegacyPickup(config, item));
 }
 
 bool ShouldPickUpHelperItem(const MUHelper::ConfigData& config, ITEM* item)

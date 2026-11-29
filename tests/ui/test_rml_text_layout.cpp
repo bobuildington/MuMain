@@ -58,9 +58,11 @@ void ConfigureHelper(Rml::ElementDocument& document, int tab, int character)
 {
     const auto features = UI::MuHelper::ResolveClassFeatures(character);
     Rml::ElementList elements;
-    document.QuerySelectorAll(elements, "[data-audit-hidden], [data-audit-summoner]");
+    document.QuerySelectorAll(elements, "[data-audit-hidden], [data-audit-summoner], [data-audit-expanded]");
     for (auto* element : elements)
     {
+        if (element->HasAttribute("data-audit-expanded"))
+            element->SetClass("helper-expanded", tab == 3);
         const auto expression = element->GetAttribute<Rml::String>("data-audit-hidden", "");
         if (!expression.empty()) element->SetClass("hidden", Hidden(expression, tab, features));
         if (element->HasAttribute("data-audit-summoner")) element->SetClass("summoner", features.potionSummoner);
@@ -239,6 +241,16 @@ void CheckHelper(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
     CheckAdvancedEntry(document);
 }
 
+void CheckHelperEditor(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
+{
+    auto* editor = document.GetElementById("helper_advanced");
+    REQUIRE(editor != nullptr);
+    CheckScrollPane(fixture, *editor);
+    Rml::ElementList profiles;
+    editor->QuerySelectorAll(profiles, ".helper-profiles > .helper-action");
+    CHECK(profiles.size() == 3);
+}
+
 void RunScenario(RmlLayoutFixture& fixture, RmlTextLayoutAudit& audit, const std::string& markup,
                  const RmlTextLayoutAudit::Scenario& scenario, int character)
 {
@@ -261,7 +273,10 @@ void RunScenario(RmlLayoutFixture& fixture, RmlTextLayoutAudit& audit, const std
     if (scenario.window.ends_with("_enter")) CheckEvent(fixture, *document, scenario.window);
     if (scenario.window.ends_with("_shop")) CheckShop(fixture, *document);
     // Modern flows the MU Helper; legacy keeps native's positions.
-    if (scenario.window == "mu_helper_config" && scenario.theme == "modern") CheckHelper(fixture, *document);
+    if (scenario.window == "mu_helper_config" && scenario.tab == 3)
+        CheckHelperEditor(fixture, *document);
+    else if (scenario.window == "mu_helper_config" && scenario.theme == "modern")
+        CheckHelper(fixture, *document);
     const float expectedFloor = UI::Scaling::CachedFontPointSize(UI::Scaling::FontRole::Normal) * NormalMinimum / NormalMaximum;
     CHECK(UI::Scaling::MinimumTextPixelSize(UI::Scaling::FontRole::Normal) == doctest::Approx(expectedFloor));
     audit.Inspect(*document, scenario);
@@ -343,4 +358,38 @@ TEST_CASE("rollout 2 contains event, shop and MU Helper text and records remaini
     // what still collides at large text sizes is reported, not required away.
     CHECK_MESSAGE(audit.ThemeFailureCount("modern", "mu_helper_config") == 0,
                   "modern mu_helper_config must contain every visible text line.");
+}
+
+TEST_CASE("helper profiles and loot editor fit both themes and all translated display scales [ui][helper]")
+{
+    const char* directory = std::getenv("MU_RML_TEXT_LAYOUT_CASES");
+    REQUIRE(directory != nullptr);
+    const auto output = std::filesystem::path(directory) / "advanced";
+    std::filesystem::create_directories(output);
+    RmlLayoutFixture fixture;
+    RmlTextLayoutAudit audit(output);
+    for (const std::string theme : {"legacy", "modern"})
+        for (const std::string locale : {"en", "de", "es", "pl", "ru"})
+            for (int page : {0, 1, 2})
+            {
+                const auto path = std::filesystem::path(directory) /
+                                  (theme + "-helper-editor-" + std::to_string(page) + "-" + locale + ".rml");
+                const auto markup = UI::Tests::ReadFile(path);
+                for (float scale : {1.f, 1.5f, 2.f})
+                    for (int character : {CLASS_KNIGHT, CLASS_WIZARD, CLASS_ELF, CLASS_DARK_LORD, CLASS_SUMMONER})
+                    {
+                        RmlTextLayoutAudit::Scenario scenario;
+                        scenario.theme = theme;
+                        scenario.window = "mu_helper_config";
+                        scenario.locale = locale;
+                        scenario.character = std::to_string(character) + "/page" + std::to_string(page);
+                        scenario.percent = SmallPercent;
+                        scenario.tab = 3;
+                        scenario.contentScale = scale;
+                        RunScenario(fixture, audit, markup, scenario, character);
+                    }
+            }
+    constexpr std::size_t EditorScenarios = 450;
+    audit.Finish(EditorScenarios);
+    CHECK(audit.FailureCount("mu_helper_config") == 0);
 }

@@ -9,21 +9,19 @@ namespace MUHelper
 {
 void to_json(nlohmann::json& json, const HelperLootRule& value)
 {
-    json = {{"type", value.type},
-            {"group", value.group},
-            {"slot", value.slot},
-            {"minimumLevel", value.minimumLevel},
-            {"exactLevel", value.exactLevel},
-            {"luck", value.luck},
-            {"excellent", value.excellent},
-            {"ancient", value.ancient},
-            {"priority", value.priority},
-            {"exclude", value.exclude}};
+    json = {{"types", value.types},           {"label", value.label},       {"type", value.type},
+            {"group", value.group},           {"slot", value.slot},         {"minimumLevel", value.minimumLevel},
+            {"exactLevel", value.exactLevel}, {"luck", value.luck},         {"excellent", value.excellent},
+            {"ancient", value.ancient},       {"priority", value.priority}, {"exclude", value.exclude}};
 }
 
 void from_json(const nlohmann::json& json, HelperLootRule& value)
 {
     const HelperLootRule defaults;
+    value.types = json.value("types", defaults.types);
+    std::sort(value.types.begin(), value.types.end());
+    value.types.erase(std::unique(value.types.begin(), value.types.end()), value.types.end());
+    value.label = json.value("label", defaults.label);
     value.type = json.value("type", defaults.type);
     value.group = json.value("group", defaults.group);
     value.slot = json.value("slot", defaults.slot);
@@ -38,39 +36,14 @@ void from_json(const nlohmann::json& json, HelperLootRule& value)
 
 void to_json(nlohmann::json& json, const HelperSettings& value)
 {
-    json = {{"lootRules", value.lootRules},
-            {"restrictToRules", value.restrictToRules},
-            {"reserveCells", value.reserveCells},
-            {"scarcePriority", value.scarcePriority},
-            {"smartCombat", value.smartCombat},
-            {"singlePriority", value.singlePriority},
-            {"areaPriority", value.areaPriority},
-            {"areaMonsterCount", value.areaMonsterCount},
-            {"manaReservePercent", value.manaReservePercent},
-            {"agReservePercent", value.agReservePercent},
-            {"manaPotion", value.manaPotion},
-            {"manaPotionPercent", value.manaPotionPercent},
-            {"potionIntervalMs", value.potionIntervalMs},
-            {"emergencyStopPercent", value.emergencyStopPercent}};
+    json = {{"lootRules", value.lootRules}};
 }
 
 void from_json(const nlohmann::json& json, HelperSettings& value)
 {
     const HelperSettings defaults;
     value.lootRules = json.value("lootRules", defaults.lootRules);
-    value.restrictToRules = json.value("restrictToRules", defaults.restrictToRules);
-    value.reserveCells = json.value("reserveCells", defaults.reserveCells);
-    value.scarcePriority = json.value("scarcePriority", defaults.scarcePriority);
-    value.smartCombat = json.value("smartCombat", defaults.smartCombat);
-    value.singlePriority = json.value("singlePriority", defaults.singlePriority);
-    value.areaPriority = json.value("areaPriority", defaults.areaPriority);
-    value.areaMonsterCount = json.value("areaMonsterCount", defaults.areaMonsterCount);
-    value.manaReservePercent = json.value("manaReservePercent", defaults.manaReservePercent);
-    value.agReservePercent = json.value("agReservePercent", defaults.agReservePercent);
-    value.manaPotion = json.value("manaPotion", defaults.manaPotion);
-    value.manaPotionPercent = json.value("manaPotionPercent", defaults.manaPotionPercent);
-    value.potionIntervalMs = json.value("potionIntervalMs", defaults.potionIntervalMs);
-    value.emergencyStopPercent = json.value("emergencyStopPercent", defaults.emergencyStopPercent);
+    // Old combat/statistics options are deliberately ignored; the normal helper owns combat.
 }
 
 void to_json(nlohmann::json& json, const HelperProfileSnapshot& value)
@@ -124,7 +97,9 @@ bool DecodeProfiles(std::string_view text, HelperProfileDocument& result, std::s
         if (text.size() > MaximumDocumentBytes)
             throw std::runtime_error("Profile file exceeds the size limit");
         const auto json = nlohmann::json::parse(text);
-        if (json.at("formatVersion") != HelperProfileDocument::Version)
+        // Version 1 used only single-item/category rules. Write version 2 so an older
+        // helper cannot misinterpret a multi-item rule as an unrestricted wildcard.
+        if (json.at("formatVersion") != 1 && json.at("formatVersion") != HelperProfileDocument::Version)
             throw std::runtime_error("Unsupported helper profile version; file left intact");
         HelperProfileDocument next;
         next.owner = json.at("owner").get<std::string>();

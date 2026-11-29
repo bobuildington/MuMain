@@ -66,10 +66,6 @@ def advanced_helper_state(repo, keys, localized):
     labels = re.findall(r'\{"(\w+)", I18N::Game::(\w+)\}', source)
     state.update({"adv_label_" + name: translation(symbol, keys, localized)
                   for name, symbol in labels})
-    pages = ("profiles", "loot", "combat", "stats")
-    for choice in state["adv_choices_adv_page"]:
-        choice["text"] = state["adv_label_" + pages[choice["id"]]]
-    state["adv_display_adv_page"] = state["adv_label_profiles"]
     return state
 
 
@@ -117,7 +113,11 @@ def project_attributes(element, state):
             if match:
                 expected = int(match[2]) if match[2].isdigit() else match[2][1:-1]
                 value = str(state[match[1]] != expected).lower()
+            if value == "!adv_more":
+                value = str(not state["adv_more"]).lower()
             element.set("data-audit-hidden", value)
+        elif name == "data-class-helper-expanded":
+            element.set("data-audit-expanded", value)
         elif name == "data-class-summoner":
             element.set("data-audit-summoner", "true")
         elif name == "data-style---text-px":
@@ -163,6 +163,17 @@ def project_markup(root, state):
                  "hunt_range": "6", "pick_range": "6"}
     state = leftovers | state
     expand_choices(root, state)
+    for parent in list(root.iter()):
+        for element in list(parent):
+            if element.attrib.get("data-for") != "rule : adv_rules":
+                continue
+            index = list(parent).index(element)
+            parent.remove(element)
+            for offset, rule in enumerate(state["adv_rules"]):
+                clone = copy.deepcopy(element)
+                clone.attrib.pop("data-for")
+                project_markup(clone, state | {"rule." + key: value for key, value in rule.items()})
+                parent.insert(index + offset, clone)
     for element in root.iter():
         for field in ("text", "tail"):
             text = getattr(element, field)
@@ -174,7 +185,7 @@ def project_markup(root, state):
         project_attributes(element, state)
 
 
-def prepare_document(repo, theme, window, keys, localized):
+def prepare_document(repo, theme, window, keys, localized, helper_page=0, helper_more=False):
     assets = repo / "src/bin/Data/Interface/RmlUi"
     themed = assets / "themes" / theme
     path = themed / (window + ".rml")
@@ -191,6 +202,8 @@ def prepare_document(repo, theme, window, keys, localized):
     state.setdefault("title", translation("PersonalStore", keys, localized))
     if window == "mu_helper_config":
         state.update(advanced_helper_state(repo, keys, localized))
+        state["adv_page"] = helper_page
+        state["adv_more"] = helper_more
     if window.endswith("_enter"):
         state, description, buttons = event_state(window, source, keys, localized)
         expand_repeat(root, "line : lines", description)
@@ -210,7 +223,7 @@ def report_layout_failures(directory, limit=20):
     with path.open(encoding="utf-8", newline="") as source:
         for row in csv.DictReader(source):
             # Legacy helper defects are recorded by the baseline but are not its failure gate.
-            if not row["reason"] or (row["theme"] == "legacy" and row["window"] == "mu_helper_config"):
+            if not row["reason"] or (row["theme"] == "legacy" and row["window"] == "mu_helper_config" and row["tab"] != "3"):
                 continue
             print(f"Layout failure: {row['theme']}/{row['window']}/{row['locale']} "
                   f"tab={row['tab']} scale={row['os_scale']} {row['element']}: "
@@ -241,11 +254,16 @@ def main():
                 path = args.output / f"{theme}-{window}-{locale}.rml"
                 path.write_text(prepare_document(args.repo, theme, window, keys, localized), encoding="utf-8")
                 manifest.append("\t".join((theme, window, locale, str(path.resolve()))))
+            for page in (0, 1, 2):
+                path = args.output / f"{theme}-helper-editor-{page}-{locale}.rml"
+                path.write_text(prepare_document(args.repo, theme, "mu_helper_config", keys, localized,
+                                                helper_page=min(page, 1), helper_more=page == 2), encoding="utf-8")
     (args.output / "manifest.tsv").write_text("\n".join(manifest), encoding="utf-8")
     env = dict(os.environ, MU_RML_TEXT_LAYOUT_CASES=str(args.output.resolve()))
     result = subprocess.call([str(args.executable.resolve())], env=env)
     if result:
         report_layout_failures(args.output)
+        report_layout_failures(args.output / "advanced")
     return result
 
 

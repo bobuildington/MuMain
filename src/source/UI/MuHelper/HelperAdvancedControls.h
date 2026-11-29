@@ -5,6 +5,8 @@
 
 #include <functional>
 #include <map>
+#include <array>
+#include <chrono>
 
 namespace UI::MuHelper
 {
@@ -33,7 +35,9 @@ private:
     void BindChoices(Rml::DataModelConstructor& constructor);
     void BindProfileFields(Rml::DataModelConstructor& constructor);
     void BindLootFields(Rml::DataModelConstructor& constructor);
-    void BindCombatFields(Rml::DataModelConstructor& constructor);
+    void BindRuleEvents(Rml::DataModelConstructor& constructor);
+    void ResetRule();
+    void EditRule(int index);
     void BindEvents(Rml::DataModelConstructor& constructor);
     void BindLabels(Rml::DataModelConstructor& constructor);
     void BindDropdownEvents(Rml::DataModelConstructor& constructor);
@@ -46,6 +50,7 @@ private:
     void SearchItems();
     void SyncRules();
     void AddRule();
+    bool ResolveSelection(MUHelper::HelperLootRule& rule);
     void Switch(int index);
     void Dirty();
     void Fail();
@@ -56,8 +61,9 @@ private:
     std::vector<Rml::String> m_boundFields;
     std::function<bool()> m_commit;
     std::function<void(const MUHelper::ConfigData&)> m_apply;
-    Rml::String m_profileName, m_status, m_search, m_previousSearch, m_statistics;
-    std::vector<Choice> m_items, m_rules, m_profileChoices, m_slots, m_orders;
+    Rml::String m_profileName, m_status, m_search, m_previousSearch, m_ruleAction, m_xpRate, m_masterRate;
+    std::vector<Choice> m_items, m_rules;
+    std::vector<int> m_searchTypes;
     struct Dropdown
     {
         int* value = nullptr;
@@ -70,9 +76,10 @@ private:
     std::map<std::string, Rml::String> m_labels;
     int m_page = 0;
     int m_ruleIndex = -1;
-    int m_targetProfile = 0;
-    bool m_family = false;
-    int m_singleOrder = 0, m_areaOrder = 5;
-    std::chrono::steady_clock::time_point m_nextStatistics{};
+    int m_selectedProfile = 0;
+    std::array<Rml::String, 3> m_profileNames;
+    bool m_searchTruncated = false;
+    bool m_moreOptions = false;
+    std::chrono::steady_clock::time_point m_nextRates{};
 };
 } // namespace UI::MuHelper

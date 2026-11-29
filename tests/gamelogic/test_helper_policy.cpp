@@ -2,10 +2,11 @@
 
 #include "MUHelper/HelperLootRule.h"
 #include "MUHelper/HelperProfileDocument.h"
-#include "MUHelper/HelperSessionStats.h"
 #include "MUHelper/HelperSettings.h"
+#include "MUHelper/HelperExperienceRates.h"
 #include "json.hpp"
 
+#include <algorithm>
 #include <limits>
 
 TEST_CASE("Structured helper rules require level AND Luck, independent of display names [helper][policy]")
@@ -46,38 +47,67 @@ TEST_CASE("Helper exclusions beat desirable inclusions and legacy pick all [help
     CHECK_FALSE(MUHelper::Matches(include, item));
 }
 
-TEST_CASE("Helper settings reject impossible rules, priorities and resource bounds [helper][policy]")
+TEST_CASE("All Grand Soul lookup identities require plus three AND Luck, including the shield [helper][policy]")
+{
+    MUHelper::HelperLootRule rule;
+    rule.types = {6 * 512 + 15, 7 * 512 + 18, 8 * 512 + 18, 9 * 512 + 18, 10 * 512 + 18, 11 * 512 + 18};
+    rule.label = "Grand Soul";
+    rule.minimumLevel = 3;
+    rule.luck = 1;
+    REQUIRE(MUHelper::ValidRule(rule));
+    for (const int type : rule.types)
+        for (int level = 0; level <= 15; ++level)
+            for (const bool luck : {false, true})
+            {
+                MUHelper::HelperLootItem item{type, type / 512, 0, level, luck, false, false};
+                CHECK(MUHelper::Matches(rule, item) == (level >= 3 && luck));
+                CHECK((MUHelper::PickupPriority(item, {rule}, false, true) >= 0) == (level >= 3 && luck));
+            }
+    CHECK_FALSE(MUHelper::Matches(rule, {8 * 512 + 19, 8, 3, 15, true, true, true}));
+    CHECK(MUHelper::PickupPriority({14 * 512 + 13, 14, -1, 0, false, false, false}, {rule}, false, true) == 0);
+}
+
+TEST_CASE("Loot options combine with item identity and exclusions without enabling combat changes [helper][policy]")
+{
+    MUHelper::HelperLootRule rule;
+    rule.type = 8 * 512 + 18;
+    rule.luck = 1;
+    rule.excellent = 1;
+    rule.ancient = 0;
+    const MUHelper::HelperLootItem good{rule.type, 8, 3, 4, true, true, false};
+    CHECK(MUHelper::Matches(rule, good));
+    auto item = good;
+    item.excellent = false;
+    CHECK_FALSE(MUHelper::Matches(rule, item));
+    CHECK(MUHelper::PickupPriority(item, {rule}, false, true) == -1);
+    item = good;
+    item.ancient = true;
+    CHECK_FALSE(MUHelper::Matches(rule, item));
+    auto excluded = rule;
+    excluded.exclude = true;
+    CHECK(MUHelper::PickupPriority(good, {rule, excluded}, false, true) == -1);
+}
+
+TEST_CASE("Loot settings validate bounded identities and existing legacy selectors [helper][policy]")
 {
     MUHelper::HelperSettings settings;
     CHECK(MUHelper::ValidSettings(settings));
-    settings.areaPriority = {0, 0, 2};
-    CHECK_FALSE(MUHelper::ValidSettings(settings));
-    settings = {};
+    MUHelper::HelperLootRule rule;
+    rule.types = {1, 2};
+    CHECK(MUHelper::ValidRule(rule));
+    rule.types = {2, 1};
+    CHECK_FALSE(MUHelper::ValidRule(rule));
+    rule.types = {1, 1};
+    CHECK_FALSE(MUHelper::ValidRule(rule));
+    rule.types = {-1};
+    CHECK_FALSE(MUHelper::ValidRule(rule));
+    rule.types = {8192};
+    CHECK_FALSE(MUHelper::ValidRule(rule));
+    rule.types.clear();
+    rule.minimumLevel = 16;
+    CHECK_FALSE(MUHelper::ValidRule(rule));
     settings.lootRules.resize(65);
     CHECK_FALSE(MUHelper::ValidSettings(settings));
-    settings = {};
-    settings.emergencyStopPercent = 101;
-    CHECK_FALSE(MUHelper::ValidSettings(settings));
-    MUHelper::HelperLootRule rule;
-    rule.minimumLevel = 10;
-    rule.exactLevel = 3;
-    CHECK_FALSE(MUHelper::ValidRule(rule));
-    CHECK(MUHelper::CanSpendResource(100, 100, 80, 20));
-    CHECK_FALSE(MUHelper::CanSpendResource(100, 100, 81, 20));
-    CHECK_FALSE(MUHelper::CanSpendResource(0, 100, 1, 0));
-    CHECK_FALSE(MUHelper::CanSpendResource(std::numeric_limits<double>::quiet_NaN(), 100, 1, 0));
-}
-
-TEST_CASE("General helper loot tiles reject nonfinite and off-map positions [helper][policy]")
-{
-    CHECK(MUHelper::ValidHelperTile(0, 0));
-    CHECK(MUHelper::ValidHelperTile(255.99, 255.99));
-    for (const double invalid :
-         {-1.0, 256.0, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()})
-    {
-        CHECK_FALSE(MUHelper::ValidHelperTile(invalid, 5));
-        CHECK_FALSE(MUHelper::ValidHelperTile(5, invalid));
-    }
 }
 
 namespace
@@ -88,7 +118,10 @@ MUHelper::HelperProfileDocument Profiles()
     document.owner = std::string("server\0account\0character", 24);
     document.selected = 2;
     document.profiles = {{{"Farming", "001122", {}}, {"Bossing", "aabbcc", {}}, {"Support", "ffeedd", {}}}};
-    document.profiles[2].settings.manaPotion = true;
+    MUHelper::HelperLootRule rule;
+    rule.type = 4114;
+    rule.minimumLevel = 3;
+    document.profiles[2].settings.lootRules = {rule};
     return document;
 }
 } // namespace
@@ -103,7 +136,8 @@ TEST_CASE("Exactly three helper profiles round trip their names, selection and c
     CHECK(after.selected == 2);
     CHECK(after.profiles.size() == 3);
     CHECK(after.profiles[1].name == "Bossing");
-    CHECK(after.profiles[2].settings.manaPotion);
+    REQUIRE(after.profiles[2].settings.lootRules.size() == 1);
+    CHECK(after.profiles[2].settings.lootRules[0].minimumLevel == 3);
     CHECK(MUHelper::EncodeProfiles(after) == MUHelper::EncodeProfiles(before));
 }
 
@@ -122,7 +156,7 @@ TEST_CASE("Corrupt, future and wrongly sized profile documents never replace the
         if (mutation == 3)
             json["profiles"][0]["legacyPacket"] = "zz";
         if (mutation == 4)
-            json["profiles"][0]["settings"]["manaReservePercent"] = 101;
+            json["profiles"][0]["settings"]["lootRules"] = nlohmann::json::array({{{"minimumLevel", 16}}});
         auto after = Profiles();
         std::string error;
         CHECK_FALSE(MUHelper::DecodeProfiles(json.dump(), after, error));
@@ -152,70 +186,60 @@ TEST_CASE("A helper profile cannot cross server, account or character boundaries
     CHECK(MUHelper::DecodeProfilesForOwner(encoded, original.owner, result, error));
 }
 
-TEST_CASE("Helper statistics exclude pauses and disconnect time, and count only active award packets [helper][stats]")
+TEST_CASE("Existing profile loot survives while retired combat options are discarded [helper][profiles]")
 {
-    MUHelper::HelperSessionStats stats;
-    const MUHelper::HelperSessionStats::Clock::time_point origin{};
-    stats.Start(origin);
-    stats.Start(origin + std::chrono::seconds(1));
-    stats.Award(100, false, true);
-    stats.Award(30, true, false);
-    stats.Pause(origin + std::chrono::seconds(10));
-    stats.Pause(origin + std::chrono::seconds(500));
-    stats.Award(900, false, true);
-    CHECK(stats.Seconds(origin + std::chrono::seconds(1000)) == 10);
-    stats.Start(origin + std::chrono::seconds(1000));
-    CHECK(stats.Seconds(origin + std::chrono::seconds(1010)) == 20);
-    CHECK(stats.Experience() == 100);
-    CHECK(stats.MasterExperience() == 30);
-    CHECK(stats.Kills() == 1);
-    stats.PotionRequest();
-    stats.Pickup(1);
-    stats.Pickup(-1);
-    CHECK(stats.PotionRequests() == 1);
-    CHECK(stats.Pickups()[1] == 1);
-    stats.Reset(origin + std::chrono::seconds(1010));
-    CHECK(stats.Running());
-    CHECK(stats.Experience() == 0);
-    CHECK(stats.Seconds(origin + std::chrono::seconds(1011)) == 1);
+    auto document = Profiles();
+    MUHelper::HelperLootRule rule;
+    rule.types = {6 * 512 + 15, 8 * 512 + 18};
+    rule.label = "Grand Soul";
+    rule.minimumLevel = 3;
+    rule.luck = 1;
+    document.profiles[0].settings.lootRules = {rule};
+    auto json = nlohmann::json::parse(MUHelper::EncodeProfiles(document));
+    json["formatVersion"] = 1;
+    json["profiles"][0]["settings"]["smartCombat"] = true;
+    json["profiles"][0]["settings"]["emergencyStopPercent"] = 50;
+    MUHelper::HelperProfileDocument decoded;
+    std::string error;
+    REQUIRE(MUHelper::DecodeProfiles(json.dump(), decoded, error));
+    REQUIRE(decoded.profiles[0].settings.lootRules.size() == 1);
+    CHECK(decoded.profiles[0].settings.lootRules[0].types == rule.types);
+    CHECK(decoded.profiles[0].settings.lootRules[0].luck == 1);
+    const auto encoded = MUHelper::EncodeProfiles(decoded);
+    CHECK(nlohmann::json::parse(encoded)["formatVersion"] == 2);
+    CHECK(encoded.find("smartCombat") == std::string::npos);
+    CHECK(encoded.find("emergencyStopPercent") == std::string::npos);
 }
 
-TEST_CASE("Scarce inventory admits high priority without sacrificing reserved cells for defaults [helper][inventory]")
+TEST_CASE("Helper shows only normal and master XP rates during an active run [helper][rates]")
 {
-    MUHelper::HelperSettings settings;
-    settings.reserveCells = 8;
-    settings.scarcePriority = 5;
-    CHECK(MUHelper::KeepsInventoryReserve(14, 6, 0, settings));
-    CHECK_FALSE(MUHelper::KeepsInventoryReserve(13, 6, 4, settings));
-    CHECK(MUHelper::KeepsInventoryReserve(6, 6, 5, settings));
-    CHECK_FALSE(MUHelper::KeepsInventoryReserve(5, 6, 9, settings));
-    CHECK_FALSE(MUHelper::KeepsInventoryReserve(0, 0, 9, settings));
+    MUHelper::HelperExperienceRates rates;
+    const auto start = MUHelper::HelperExperienceRates::Clock::time_point{};
+    rates.Award(100, false);
+    CHECK(rates.PerHour(false, start) == 0);
+    rates.Start(start);
+    rates.Award(3600, false);
+    rates.Award(1800, true);
+    const auto minute = start + std::chrono::seconds(60);
+    CHECK(rates.PerHour(false, minute) == 216000);
+    CHECK(rates.PerHour(true, minute) == 108000);
+    rates.Pause(minute);
+    rates.Award(100000, false);
+    CHECK(rates.PerHour(false, minute + std::chrono::hours(1)) == 216000);
+    rates.Start(minute + std::chrono::hours(1));
+    CHECK(rates.PerHour(false, minute + std::chrono::hours(1)) == 0);
 }
 
-TEST_CASE("Potion and emergency thresholds include the boundary but reject missing resource data [helper][survival]")
+TEST_CASE("XP rates clamp startup time and saturate extreme awards [helper][rates]")
 {
-    CHECK(MUHelper::AtResourceThreshold(30, 100, 30));
-    CHECK_FALSE(MUHelper::AtResourceThreshold(30.01, 100, 30));
-    CHECK(MUHelper::AtResourceThreshold(0, 100, 30));
-    CHECK_FALSE(MUHelper::AtResourceThreshold(0, 0, 30));
-    CHECK_FALSE(MUHelper::AtResourceThreshold(-1, 100, 30));
-    CHECK_FALSE(MUHelper::AtResourceThreshold(std::numeric_limits<double>::quiet_NaN(), 100, 30));
-    CHECK_FALSE(MUHelper::AtResourceThreshold(1, std::numeric_limits<double>::infinity(), 30));
-}
-
-TEST_CASE("Helper experience counters saturate rather than wrapping after large awards [helper][stats]")
-{
-    MUHelper::HelperSessionStats stats;
-    stats.Start({});
-    stats.Award(std::numeric_limits<std::uint64_t>::max(), false, false);
-    stats.Award(100, false, false);
-    CHECK(stats.Experience() == std::numeric_limits<std::uint64_t>::max());
-    CHECK(stats.MasterExperience() == 0);
-    stats.Pause({});
-    stats.Death();
-    stats.PotionRequest();
-    stats.Recovery();
-    CHECK(stats.Deaths() == 0);
-    CHECK(stats.PotionRequests() == 0);
-    CHECK(stats.Recoveries() == 0);
+    MUHelper::HelperExperienceRates rates;
+    const auto start = MUHelper::HelperExperienceRates::Clock::time_point{};
+    rates.Start(start);
+    rates.Award(10, false);
+    CHECK(rates.PerHour(false, start) == 36000);
+    rates.Award(std::numeric_limits<std::uint64_t>::max(), true);
+    rates.Award(100, true);
+    CHECK(rates.PerHour(true, start) == std::numeric_limits<std::uint64_t>::max());
+    rates.Reset();
+    CHECK(rates.PerHour(true, start) == 0);
 }

@@ -32,14 +32,18 @@ TEST_CASE("Helper profiles survive a new store, isolate characters, and preserve
         REQUIRE(first.Select(index));
         auto configuration = first.Current();
         configuration.iPotionThreshold = (index + 1) * 10;
-        configuration.advanced.reserveCells = index * 3;
+        MUHelper::HelperLootRule rule;
+        rule.type = 4114;
+        rule.minimumLevel = index + 1;
+        configuration.advanced.lootRules = {rule};
         REQUIRE(first.Save(configuration, "Profile " + std::to_string(index + 1)));
     }
     MUHelper::HelperProfiles reopened;
     REQUIRE(reopened.Open("test-server:44406", "test-account", "test-character", legacy));
     CHECK(reopened.Document().selected == 2);
     CHECK(reopened.Current().iPotionThreshold == 30);
-    CHECK(reopened.Current().advanced.reserveCells == 6);
+    REQUIRE(reopened.Current().advanced.lootRules.size() == 1);
+    CHECK(reopened.Current().advanced.lootRules[0].minimumLevel == 3);
     for (int index = 0; index < 3; ++index)
     {
         REQUIRE(reopened.Select(index));

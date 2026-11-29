@@ -1,303 +1,139 @@
-# MU Helper upgrade — resumable work
+# MU Helper: profiles and detailed loot rules
 
-Only Track A is authorized. Do not implement Living World bots, change the live Pi,
-merge, publish or deploy without the owner's approval. The owner authorized the
-isolated branch push and draft PR for hosted builds on 2026-11-29. The separate buff-movement
-fix is an external dependency, not work to reproduce here.
+This branch implements exactly three named character profiles and detailed pickup
+rules. The normal helper owns attacking, skill rotation, buffs and potions. The
+experimental combat priorities, emergency controls, detailed statistics and
+inventory reserves have been removed. Two read-only experience rates remain. No OpenMU server change is required.
 
-## Audit
+## Profiles
 
-- Client fork: bobuildington/MuMain, main d5d67b36; isolated local branch
-  `codex/mu-helper-upgrade`. The buff fix remains on its own branch/PR.
-- Server fork: bobuildington/OpenMU, master 15f31072, unchanged.
-- Read-only SSH confirmed Pi Ethernet 10.77.77.2 and Wi-Fi 192.168.1.19.
-  `openmu6-openmu-server-1` uses official `munique/openmu:latest`, host networking,
-  image 9df9ec309e6ae3dbeab1695f9923e6890c847db7ec8d4deb888927921599d3ab.
-  PostgreSQL 18 is healthy, published on localhost only. Its named volume remains
-  `openmu6_openmu6_database`; no volumes or service settings were changed.
-- One read-only sample: OpenMU CPU 20.24%, memory 1.059 GiB; database CPU 0%,
-  memory 47.65 MiB. These are observations, not a capacity benchmark.
-- Live configuration: normal EXP 100, master EXP 50, server-0 multiplier 1.
-  Reset plugin enabled, required level 400, post-reset level 10, ResetStats true,
-  legacy PointsPerReset 1500, multiplied by reset count; no configured point tiers.
-  Points are an allocatable reset reward, not 1500 permanently added to each stat.
-  Equipped pet/ring state was not inspected; no player records were exported.
-- Existing client: MUHelper/MuHelper.cpp orchestrates farming; Automation owns
-  casting, movement, pickup and skill rotation. The RmlUi helper window already
-  supports legacy/modern themes, timed/conditional skills, potion thresholds,
-  categories and localized substring pickup. Existing general retry/cooldown and
-  action tests should be extended, not duplicated.
-- Server MuHelper handles lifecycle/costs and serialized legacy settings;
-  OfflinePlayerMuHelper/BuffHandler and Bots are separate server-controlled paths.
-  Current bots already have hunting, parties, progression and reset handling.
-  No bot implementation or persistence changes are authorized in this phase.
+Open Other Settings -> Profiles / loot. The editor has Profiles and Loot rules
+pages. Click one of the three named profile buttons to save the current settings
+and switch; stop the helper first. Rename the current profile in its name field
+and click Save profile. Each profile includes the ordinary helper settings and
+its own loot rules. Profiles are scoped to server endpoint, account and character.
 
-## Decisions and compatibility
+Malformed, oversized, future-version or wrong-owner files are left intact.
+Writes use the existing atomic JSON writer. Version-1 profiles load with their
+loot rules retained and retired combat options ignored. Saves use version 2 so
+older experimental clients refuse multi-item rules rather than interpreting them
+as unrestricted pickup. Retain a copy of the user folder before client downgrades.
 
-Store exactly three named profiles under the existing per-install user folder,
-isolated by server endpoint, account and character. Preserve the legacy packet
-inside each profile, alongside versioned client-local settings. Do not extend the
-wire packet or change server-side offline-helper interpretation. A missing file
-seeds from current server settings; malformed/unknown files must remain intact.
-Exclusions win; desirable inclusions precede legacy defaults. All conditions on a
-rule are ANDed. Scarce space favors higher priority, never deletion or selling.
-Defaults retain ordinary helper behavior; survival, reserves and priority combat
-are opt-in. No invented potion, kill or EXP statistics.
+## Detailed pickup
 
-UI intent: retain the existing docked helper and its three tabs. Advanced controls
-belong in a separately scrollable section, using shared RmlUi fields/buttons and
-item metadata selection; no new absolute screen coordinates or native widgets.
-Both themes expose the same actions. Switching profile must not replace unsaved
-edits silently or redirect a running helper.
+1. Find items by name, for example Grand Soul.
+2. Select All matching items, or one exact result from the item lookup.
+3. Set Minimum level to +3 and Luck to Required. Excellent and Ancient can stay Any.
+4. Click Add rule, then Save profile.
 
-## Implemented source (not a release)
+All matching items stores the actual item IDs returned by that search, including
+Grand Soul Shield, Helm, Armor, Pants, Gloves and Boots. It does not mean every
+item in the armor category. The saved selection is stable across item-language
+changes. Narrow searches returning more than 200 matches before selecting all.
 
-Open **MU Helper → Other → Advanced helper**. The existing Hunting/Obtaining/Other
-controls remain. Advanced has Profiles, Loot rules, Combat and safety, and Session
-statistics sections. Both themes use the same validated click-driven selectors;
-this engine's native select widgets are deliberately avoided. Long sections and
-choice lists scroll within the helper pane. Initialization resets the current
-profile's settings; Save commits that reset. It does not erase the other profiles.
+Excellent, Ancient and exclusions are optional under More options.
 
-### Loot rules and inventory
+Every condition is ANDed: the example accepts Grand Soul at +3 through +15 only
+when Luck is present. +2 with Luck, +3 without Luck and unrelated items fail it.
+An inclusion rule replaces ordinary pickup for its item identities, so Pick all
+or an old keyword cannot bypass its minimum level/options. Unrelated ordinary
+pickup choices such as Zen continue normally. There is no new global rules-only
+mode: use the ordinary Obtaining tab for the old looter. Exclusions win over inclusions.
 
-Search the actual loaded item database, then select a specific item, its item group,
-or an equipment slot. The search returns at most 200 matches; narrow the query for
-more. The selected identity remains selectable when the search changes. A family
-means an item group (for example staves or body armor), not every piece of a named
-armor set. Add separate rules for each desired Grand Soul piece.
+Click a saved rule to edit its conditions; Update rule replaces that row. New rule
+clears the editor, and Remove deletes the selected rule. Existing legacy exact
+level/slot/category selectors remain in stored rules and summaries; selecting a
+new lookup identity replaces old category/slot selectors. The maximum is 64 rules.
+Legacy helper packets and offline-helper server behavior are not extended.
 
-Every condition is ANDed: identity/group/slot, minimum level, optional exact level,
-and Luck/excellent/ancient set to Any, Required or Absent. For example, Grand Soul
-Armor is group 8, number 18 (type 4114); choose minimum 3 and Luck Required. Exact 3
-also refuses +4 and above. The other armor pieces are groups 7, 9, 10 and 11, number
-18. Dragon Soul Staff is group 5, number 9 (type 2569); select the staff appropriate
-to your current build rather than assuming an upgrade. Names come from the actual
-localized item definitions, not name parsing in rule matching.
+## Experience rates
 
-Precedence is explicit exclusion, highest matching inclusion priority, then existing
-pickup defaults. Rules-only disables the last fallback. Priorities are 0–9, higher
-first, nearest breaking ties. All rule conditions and priority appear in the saved
-rule's selector. Remove a rule and add the adjusted rule to change it; at most 64
-rules. No rule destroys, sells or discards an item.
+Only XP/hour and Master XP/hour are displayed, as whole numbers. They count actual
+server awards while the helper runs. Starting a new run resets the sample; stopping
+freezes it and ignores later awards. Each rate is XP divided by active seconds,
+multiplied by 3,600, with a one-second startup floor. Totals/rates saturate safely.
+The UI refreshes these two fields at most once a second; no combat decisions or
+extra network requests are involved.
 
-Reserve cells defaults to 0. Low priorities preserve that reserve; priorities at or
-above the configured scarce-space priority may use it. Native inventory placement
-still must find a rectangle, including unlocked extensions, before chasing a drop.
-Zen does not need cells. Conservative limitation: a full inventory may skip a drop
-that could have merged into a partial stack; this avoids predicting server merges.
-A rejected pickup/path has bounded retries and backoff, and a loot walk without
-progress for six seconds is cancelled. No buff navigation was modified.
+## UI
 
-### Combat and survival
+The editor expands to a wider, flow-based surface while the three ordinary helper
+tabs keep their normal size. Both themes use reference-pixel controls inside the
+scaled dock; labels, inputs and lists occupy distinct rows. Dropdowns and saved
+rules scroll within bounded lists, and the whole editor scrolls when necessary.
+Back returns to the ordinary helper. Profile/rule saving stays explicit.
 
-Smart priority defaults OFF. Enable it to choose one of all six attack-slot orders
-for single targets and groups. Group threshold defaults to three nearby monsters
-(range 2–20). Existing timed/conditional activation rules take precedence. Selection
-checks actual learned skills, attribute requirements, cooldowns and the ordinary
-client mana/AG costs; it does not start a cooldown. Optional post-cast mana/AG
-reserves (0–100%, default 0) apply in smart mode. Repeated refused/not-ready priority
-casts yield briefly so another slot gets a turn. Server damage/formulas are unchanged.
+## Validation and current status
 
-Existing health-potion controls remain. Optional mana potions default OFF, threshold
-30% (0–100%). Helper potion requests are separated by at least 250 ms, the existing
-helper cadence; the validated profile file permits 250–10000 ms. Health is serviced
-before mana. Emergency stop defaults disabled; 1–50% stops the helper at or below
-that health threshold. It is a stop, not teleportation or invulnerability. Death
-stops automation; disconnect ends the helper session. Restart it yourself after
-recovery. The ordinary cast path may also request mana potions; these helper request
-counters are not an authoritative count of all potion consumption.
+The previous revision 571cfaf0 passed all required Windows/Linux/macOS CI checks in
+run 46299442225, but owner testing found cluttered legacy UI and intermittent image
+strips. This narrowed revision replaces those helper screens and restores the
+default combat and pickup movement to the branch's main baseline. XP observation
+hooks only record awards and helper start/stop times.
+It does not claim the independent graphics symptom is fixed.
 
-### Three profiles and recovery
+Current local checks:
+- Eleven pure loot/profile/rate cases, 489 assertions pass. Tests cover all six Grand Soul
+  identities over levels 0..15 with/without Luck, ordinary-pickup bypass protection,
+  exclusions, profile ownership/corruption and version-1 migration/version-2 writes.
+- A local headless probe using pinned RmlUi/FreeType, actual fonts, markup, scaling
+  and text audit checked 180 theme/language/scale/page scenarios. Both new pages
+  have zero failing text lines in both themes; modern ordinary tabs have zero.
+  Existing ordinary legacy diagnostics are outside this editor change.
+- The probe also executes the new editor scrolling/reachability and geometry
+  assertions. It uses in-memory UI-scale settings and token-expanded styles, so
+  it is native layout evidence, not full client rendering/input acceptance.
+- Native CI now adds 450 editor scenarios across both themes, five languages,
+  three display scales, two pages (plus expanded optional loot fields) and five classes. Original 1,290 baseline
+  scenarios remain enabled. Failed runs print bounded offending-text diagnostics.
+- A native integration case loads the shipped item database and checks actual ITEM
+  level/Luck fields for all Grand Soul results, including localization and Pick-all
+  bypass protection. It compiles locally; execution is pending the hosted build.
+- UI/profile/loot integration sources compile locally against the pinned headers;
+  the affected architecture/discovery/UI static checks pass.
 
-Exactly three profiles are stored under the existing `Core::Platform::UserFolder()`:
-`helper-profiles/<identity-hash>.json`. Names are 1–48 UTF-8 bytes. The full endpoint,
-account and character identity is verified inside the file; the filename hash alone
-never authorizes loading. A different IP alias is intentionally a different endpoint.
-No password is stored. Missing files seed Farming/Bossing/Support from current server
-helper settings, keeping the old configuration usable without a wire-format change.
-The selected profile retains the unchanged legacy packet plus versioned client-local
-advanced settings. The server/offline helper understands only the legacy portion.
+Full native builds/tests on the current revision and owner gameplay acceptance
+remain pending. PR #2 stays draft. No main merge, Pi changes or automatic client
+binary replacement is authorized by the local tests alone.
 
-Save updates the current profile. Stop the helper, choose a destination profile and
-use Save edits and switch to save the old profile before loading the new one. A failed
-write does not switch the active profile. Profile writes use the existing temporary-file
-replacement mechanism. Oversized, corrupt, unknown-version, wrong-identity or invalid
-legacy-packet files remain intact and cannot be overwritten by Save; server defaults
-remain usable. The UI displays the failure. To recover, close the client, copy the
-single affected profile file aside, then correct it or move it out of `helper-profiles`
-and restart to reseed. Do not remove other characters' files. Back up this user-folder
-subdirectory before installing/removing a test build. An older client ignores the
-new local profiles and continues using the normal server helper settings.
+## Graphics investigation (independent of helper combat)
 
-### Statistics
+The owner's Intel HD Graphics 520 uses driver 30.0.100.9865. Missing fonts caused
+an earlier generic renderer-startup dialog; matching assets fixed that startup
+issue. The current intermittent strip of the game image disappears on focus loss.
+No corresponding GPU error was found in the startup/render logs.
 
-The page refreshes at most once per second while visible. It shows active helper
-seconds, normal/master EXP awards, normal EXP/hour, kill awards/deaths, confirmed
-Zen/equipment/other pickups, helper potion requests and recovery events. Time pauses
-on stop/disconnect; character changes reset counters. EXP is accumulated from award
-deltas, not absolute totals, and saturates rather than wrapping. Extended kill-award
-packets identify your killer ID; legacy kill-award packets are less precise. These
-are observed session statistics, not a server ledger or a guaranteed count of every
-kill/consumed potion. No periodic database writes or additional stat packets.
+The new installation used Borderless/VSync-on/uncapped settings, while the old
+working client used Fullscreen/VSync-off/60 FPS. A separate desktop test BAT uses
+Direct3D 12, windowed 1280x720, VSync off and 60 FPS, with a fresh MU_USER_FOLDER.
+It keeps the regular BAT/server address/configuration/profiles unchanged. Two test
+attempts initially took minutes to create their windows; both later opened. They
+were not killed because the process safety check detected the new windows.
+The owner confirmed the strip is gone under Direct3D 12, and the test log confirms
+the actual driver is direct3d12/dxil. Its windowed 1280x720, VSync-off and 60-FPS
+settings were then applied only to the new client's normal config, retaining a local
+config backup and all non-graphics lines. The regular BAT, server address, login
+fields and profile files were unchanged. No graphics driver or Pi changes occurred.
 
-## Checklist
+## Packaging and gameplay acceptance
 
-- [x] Read both forks' instructions; verify clean trees/remotes/revisions.
-- [x] Read-only Pi topology, resources, EXP/reset configuration audit.
-- [x] Create isolated client worktree; preserve external buff branch.
-- [x] A1/A5 source: structured pickup, exclusions/priorities, inventory admission.
-- [x] A6 source: three profiles, isolation, safe load/save and legacy seeding.
-- [x] A2 source: optional single/AoE priority, cooldowns and resource admission.
-- [x] A3 source: uncovered non-buff loot coordinate/stall/retry safeguards only.
-- [x] A4/A7 source: survival controls, session safety and observed statistics.
-- [x] Both themes: controls, metadata search, validation/errors and help.
-- [x] Compiled pure C++ logic tests: 11 cases, 119 assertions passed locally.
-- [x] Static suite: 73 checks passed during implementation; the 8 relevant checks
-      passed again after UI/storage/CI-plan changes (sandbox fixture failures were
-      rerun with access to their disposable temp directories).
-- [x] Final RML syntax, theme drift, inline-geometry and transform guards passed;
-      both themes' four offline HTML layout states were rendered and reviewed.
-      These are layout previews, not in-game acceptance evidence.
-- [x] Additional local preflight (2026-11-29): all 16 changed C++ translation
-      units, including the native test sources, compiled to Linux x64 objects
-      with Zig 0.14.1/Clang, C++20 and warnings as errors. Real pinned SDL/RmlUi/
-      GLM/spdlog headers, the actual generated localization accessors and the
-      NuGet v0.11.0 wire-size guards were used. This is compile-only validation,
-      not Windows/macOS linking or native test execution.
-- [ ] Native Windows build and integration tests: profile storage/legacy packet,
-      smart combat and existing automation regressions. NOT RUN locally: no MSVC.
-- [ ] Native in-game visual/input checks and existing-protocol launch/connect check.
-- [ ] External buff-fix compatibility smoke check after integration is authorized.
-- [x] Owner explicitly approved branch push/draft PR for hosted CI (2026-11-29).
-- [ ] Owner reviews the built client and separately approves installation/deployment.
-- [ ] STOP after Track A; obtain separate approval before Track B.
+A usable client needs matching runtime files, Data AND fonts. Do not pair a new
+executable with a random older Data release or omit the separate fonts directory.
+The previous tested assets were installed only into the new desktop test client;
+that revision's previous Data/fonts remain in its rollback directory. The original
+Desktop/MuMain installation and Pi were untouched.
 
-## Build and deployment gate
+After the current native CI passes, stage its runtime and matching asset changes
+in a separate/closed test client. Keep MU Main Pi.bat pointed at 10.77.77.2:44406.
+Do not mix native DLL versions or overwrite a running client.
 
-This PC currently has no MSVC C++ toolchain. Standalone policy tests were compiled
-and run with Zig 0.14.1 locally (development tool only, not a client release). The full Windows client build uses
-`cmake --preset windows-x64 -DBUILD_TESTING=ON`,
-`cmake --build --preset windows-x64-release`, then
-`ctest --test-dir out/build/windows-x64 -C Release --output-on-failure --parallel 4`.
-Hosted CI requires a separately approved push; do not bypass that gate. UI syntax,
-drift, geometry and transform guards must also pass before submission.
+Owner checks still needed on the current binary:
+- Both themes: Profiles/Loot pages, optional fields, selectors, scrolling, rule edit/remove/save.
+- Normal and master XP/hour while running, then stopped/restarted.
+- Save distinct settings in all three profiles, restart and verify each profile.
+- Grand Soul +3-and-up AND Luck across real drops, with ordinary pickup also on.
+- Ordinary helper combat/buffs/potions remain as before.
+- Confirm graphics stability with the selected renderer/display settings.
+- Add genuine in-game before/after screenshots/video before marking PR ready.
 
-No ARM64 deployment is currently needed: this is client-first. If server changes
-become necessary, build/test the affected .NET projects and present a cold database
-and configuration backup/verification/rollback plan before any live deployment.
-
-The prepared CI adjustment lets a fork draft PR build native tests and retain a
-Windows test artifact. It does not merge, deploy or publish a release. Upstream's
-existing draft/release policy is preserved. Branch publication is authorized; hosted build results must be verified on the exact PR revision.
-Keep a visible-change PR draft until real before/after in-game evidence is available;
-offline HTML layout previews are useful but do not prove native input/rendering.
-
-Standalone policy build used from the client repository (PowerShell):
-
-```powershell
-& '../zig-tool/ziglang/zig.exe' c++ -std=c++20 -O0 -Wall -Wextra `
-  -DDOCTEST_CONFIG_IMPLEMENT_WITH_MAIN -Isrc/source -Isrc/ThirdParty `
-  -Itests/third_party/doctest tests/gamelogic/test_helper_policy.cpp `
-  src/source/MUHelper/HelperLootRule.cpp src/source/MUHelper/HelperSettings.cpp `
-  src/source/MUHelper/HelperProfileDocument.cpp src/source/MUHelper/HelperSessionStats.cpp `
-  -o out/helper_policy_tests.exe
-& './out/helper_policy_tests.exe' --no-colors
-```
-
-## Status / next resumable step
-
-SOURCE IMPLEMENTED; Windows, Linux and macOS compile/link and native helper
-profile-storage/combat tests passed in run 46274930469. NOT COMPLETE: the full test
-suite and in-game acceptance still need to pass. No live Pi/client/server/bot
-changes, releases or player exports. The approved
-source publication is the isolated `codex/mu-helper-upgrade` branch and draft PR;
-main is not authorized for a merge.
-
-Next: fix the remaining test failures on draft PR #2 and inspect the exact
-revision's hosted results, then provide an explicitly separate test client
-and the acceptance checklist below. Never overwrite the owner's running client.
-
-## Native-build failure review — 2026-11-29
-
-CI run 46269123649 passed Quality Gates. Windows, Linux and macOS all stopped
-at the same resource-admission expression: a legacy unparenthesized macro could
-not accept the object-address argument. Direct lookup through the existing buff
-map fixes that expression without changing the separate buff movement work.
-A focused native regression covers the active Infinity Arrow mana surcharge.
-
-Before another hosted build, the source/API review also corrected advanced UI
-refreshes to use the window's lifecycle-safe binder (including theme teardown),
-and the profile-storage test now sets SDL's cached environment explicitly before
-resolving its isolated temporary user folder. A temporary local .NET 9 copy of
-ResxGen produced the actual localization headers for the preflight; the original
-.NET 10 project and runtime requirements were not changed.
-
-The 73 static checks passed (the hook fixture needed Ninja selected on this PC),
-the existing 11 runnable logic cases/119 assertions passed, and the affected
-translation units are recompiled after corrections. The hosted full link,
-integration tests and in-game acceptance remain required. No Pi or installed
-client changes are part of this correction.
-
-## Test-fixture failure review — 2026-11-29
-
-Run 46274930469 compiled and linked on all three platforms; the helper policy,
-profile-storage and smart-combat tests passed. The text-layout baseline stopped
-before rendering because its projection did not supply advanced-helper bindings.
-The fixture now uses the advanced preview state, real localized labels, repeated
-dropdown choices and mixed text interpolation. Unknown bindings still fail; the
-existing 1,290 native layout scenarios and their geometry assertions are retained.
-Five source-only regression cases cover this projection, and all 50 localized
-documents were prepared locally with the actual generated localization headers.
-All 74 source-only checks passed, along with 11 policy cases / 119 assertions;
-the changed native layout test also compiled to an object against the real headers.
-
-Two Windows managed self-checks timed out waiting for an MSBuild server. All five
-managed self-checks now disable persistent build servers and share a CTest resource
-lock, retaining their existing assertions and timeouts. CMake's generated commands
-were checked for all five. Four programs, including both timed-out checks, passed
-locally in temporary .NET 9 copies (the installed SDK). The deferred-pipe check's
-packet dependency requires .NET 10 and cannot run on that SDK. Production projects
-still require .NET 10. All five subsequently passed on Windows in run 46291261473.
-
-## Modern helper text overlap — 2026-11-29
-
-Run 46291261473 passed compilation/linking and all tests except the text-layout
-baseline on each platform. Its 30 modern-helper failures came from the Advanced
-helper entry overlapping the Spanish PvP counterattack label: two lines, three
-display scales and five classes. The entry now flows below Other's controls in
-the scroll pane, uses the modern theme's reference-pixel button and wraps text.
-Native geometry assertions keep it between the controls and extension notice.
-
-A local headless probe built the pinned RmlUi/FreeType sources with the game's
-math-expression setting, actual markup, fonts, scaling code and text-layout audit.
-The Other page reproduced six modern failures across five languages/three scales
-before the fix and zero after it, with the new geometry assertions passing. The
-unchanged legacy Other-page diagnostics remained recorded. The probe uses an
-in-memory UI-scale configuration and pre-expanded theme tokens; it is not a full
-client build or visual/input acceptance. All five affected UI static checks and
-six projection/reporting tests pass, and the changed full native test compiles.
-
-Failed baselines now print up to 20 offending text lines and neighboring controls
-from their CSV report without changing the test result or its existing assertions.
-The full 1,290-scenario baseline and all cross-platform suites still run in CI.
-
-## Owner acceptance checks after a successful native build
-
-1. Close the existing client before testing; keep its installation and user-folder
-   profiles safe. Use a separate client installation pointed at the same existing
-   private server. Confirm ordinary login, character list and manual combat.
-2. Confirm legacy helper settings load. Save distinctive settings/names in all three
-   profiles, restart, and check each. Verify a second character starts separately.
-3. In both themes open Other → Advanced. Check scrolling, each selector, typing,
-   Save, Initialization, profile switching and errors; helper must be stopped to switch.
-4. Add +3 AND Luck rules and an exclusion. Compare accepted/rejected real drops and
-   priorities; check cell reserve, locked extensions/full inventory and no repeated
-   chase of refused loot. Do not spawn valuable items merely for testing.
-5. Set group/single slot orders, mana/AG reserve and cooldown skills. Check resource
-   refusal yields, normal rotations with the feature disabled and no damage changes.
-6. Test optional mana potions and a modest emergency-stop threshold in a safe area.
-   Confirm death/disconnect stops the helper and session time pauses.
-7. Compare observed EXP/pickups with a short session; verify request labels and reset.
-8. Only after the separate buff fix is integrated, smoke-test ordinary helper buffs
-   for compatibility. Do not reproduce or rewrite the external fix in this branch.
+Living World remains design reference only; no bots or server work are included.

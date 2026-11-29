@@ -43,24 +43,6 @@ bool IsAutomaticSlot(const ConfigData& config, int slot)
            (slot == 0 || !(config.aiSkillCondition[slot] & (MUHelper::ON_TIMER | MUHelper::ON_CONDITION)));
 }
 
-bool HasResources(ActionSkillType skill, const MUHelper::HelperSettings& settings)
-{
-    int mana = 0;
-    int ag = 0;
-    gSkillManager.GetSkillInformation(skill, 1, nullptr, &mana, nullptr, &ag);
-    // Match the ordinary ClassAttack admission cost, including an active Infinity Arrow surcharge.
-    if (Hero->Object.m_BuffMap.isBuff(eBuff_InfinityArrow))
-    {
-        if (!CharacterMachine)
-            return false;
-        mana += CharacterMachine->InfinityArrowAdditionalMana;
-    }
-    return MUHelper::CanSpendResource(CharacterAttribute->Mana, CharacterAttribute->ManaMax, mana,
-                                      settings.manaReservePercent) &&
-           MUHelper::CanSpendResource(CharacterAttribute->SkillMana, CharacterAttribute->SkillManaMax, ag,
-                                      settings.agReservePercent);
-}
-
 bool IsConditionMet(uint32_t condition, std::size_t nearby, std::size_t attacking)
 {
     std::size_t count = 0;
@@ -106,8 +88,7 @@ int AttackSkillRotation::SelectTriggeredSlot(const ConfigData& config, int secon
         const bool conditionMet = (condition & MUHelper::ON_CONDITION) &&
                                   secondsElapsed >= m_conditionHeldUntil[slot] &&
                                   IsConditionMet(condition, nearby, attacking);
-        if ((timerDue || conditionMet) && IsAttackSkillAvailable(static_cast<ActionSkillType>(skill)) &&
-            (!config.advanced.smartCombat || HasResources(static_cast<ActionSkillType>(skill), config.advanced)))
+        if ((timerDue || conditionMet) && IsAttackSkillAvailable(static_cast<ActionSkillType>(skill)))
         {
             m_triggeredSlot = slot;
             m_timerSlotDue = timerDue ? slot : -1;
@@ -131,29 +112,6 @@ void AttackSkillRotation::Reset()
     m_triggeredNotReadyAttempts = 0;
 }
 
-ActionSkillType AttackSkillRotation::SelectPrioritySlot(const ConfigData& config, int secondsElapsed,
-                                                        std::size_t nearby, int previousSlot)
-{
-    m_selectSeconds = secondsElapsed;
-    const auto& order = nearby >= static_cast<std::size_t>(config.advanced.areaMonsterCount)
-                            ? config.advanced.areaPriority
-                            : config.advanced.singlePriority;
-    for (const int slot : order)
-    {
-        if (slot < 0 || slot >= AttackSlotCount || !IsAutomaticSlot(config, slot) ||
-            secondsElapsed < m_conditionHeldUntil[slot])
-            continue;
-        const auto skill = static_cast<ActionSkillType>(config.aiSkill[slot]);
-        if (!IsAttackSkillAvailable(skill) || !HasResources(skill, config.advanced))
-            continue;
-        m_selectedSlot = slot;
-        if (previousSlot != slot)
-            m_notReadyAttempts = 0;
-        return skill;
-    }
-    return AT_SKILL_UNDEFINED;
-}
-
 ActionSkillType AttackSkillRotation::Select(const ConfigData& config, int secondsElapsed, std::size_t nearby,
                                             std::size_t attacking)
 {
@@ -164,9 +122,6 @@ ActionSkillType AttackSkillRotation::Select(const ConfigData& config, int second
     const int triggered = SelectTriggeredSlot(config, secondsElapsed, nearby, attacking);
     if (triggered >= 0)
         return static_cast<ActionSkillType>(config.aiSkill[triggered]);
-
-    if (config.advanced.smartCombat)
-        return SelectPrioritySlot(config, secondsElapsed, nearby, previousSlot);
 
     bool hasAutomaticExtra = false;
     for (int slot = 1; slot < AttackSlotCount; ++slot)
@@ -200,7 +155,7 @@ void AttackSkillRotation::Complete(GameLogic::Automation::SkillResult result)
     using GameLogic::Automation::SkillResult;
     // A triggered cast that is refused or keeps producing no action must not claim every tick: a timer waits
     // for its next interval, and a condition yields to the rotation for a helper second. Mana and AG are only
-    // checked by the cast itself in legacy mode; smart mode also checks affordability before selection.
+    // checked by the cast itself, so a resource-starved skill still passes selection.
     if (m_triggeredSlot >= 0)
     {
         const bool retryExhausted =
@@ -227,8 +182,6 @@ void AttackSkillRotation::Complete(GameLogic::Automation::SkillResult result)
         m_notReadyAttempts = 0;
     if (result == SkillResult::Cast || result == SkillResult::Refused || retryExhausted)
     {
-        if (result == SkillResult::Refused || retryExhausted)
-            m_conditionHeldUntil[m_selectedSlot] = m_selectSeconds + ConditionYieldSeconds;
         m_nextSlot = (m_selectedSlot + 1) % AttackSlotCount;
         m_notReadyAttempts = 0;
     }

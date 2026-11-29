@@ -17,7 +17,7 @@ struct HelperProfileSnapshot
 
 struct HelperProfileDocument
 {
-    static constexpr int Version = 1;
+    static constexpr int Version = 2;
     static constexpr std::size_t Count = 3;
     std::string owner;
     int selected = 0;

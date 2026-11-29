@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <sstream>
 
 namespace UI::MuHelper
 {
@@ -24,13 +23,6 @@ std::string Fold(std::string text)
     return text;
 }
 
-constexpr std::array<std::array<int, 3>, 6> Orders{{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}};
-
-int OrderIndex(const std::array<int, 3>& order)
-{
-    const auto found = std::find(Orders.begin(), Orders.end(), order);
-    return found == Orders.end() ? 0 : static_cast<int>(found - Orders.begin());
-}
 } // namespace
 
 void HelperAdvancedControls::Dirty()
@@ -53,13 +45,11 @@ void HelperAdvancedControls::Stage(const MUHelper::ConfigData& config)
 {
     m_settings = config.advanced;
     m_openDropdown.clear();
-    m_singleOrder = OrderIndex(m_settings.singlePriority);
-    m_areaOrder = OrderIndex(m_settings.areaPriority);
-    m_profileName = m_profiles.Document().profiles[m_profiles.Document().selected].name;
-    m_targetProfile = m_profiles.Document().selected;
-    m_profileChoices.clear();
-    for (std::size_t i = 0; i < m_profiles.Document().profiles.size(); ++i)
-        m_profileChoices.push_back({static_cast<int>(i), m_profiles.Document().profiles[i].name});
+    m_selectedProfile = m_profiles.Document().selected;
+    m_profileName = m_profiles.Document().profiles[m_selectedProfile].name;
+    for (std::size_t index = 0; index < m_profileNames.size(); ++index)
+        m_profileNames[index] = m_profiles.Document().profiles[index].name;
+    ResetRule();
     SyncRules();
     Dirty();
 }
@@ -69,16 +59,12 @@ MUHelper::ConfigData HelperAdvancedControls::Load(const MUHelper::ConfigData& le
     if (!Hero || !CharacterAttribute)
         return legacy;
     const auto& configuration = GameConfig::GetInstance();
-    const auto oldOwner = m_profiles.Document().owner;
+    const auto owner = m_profiles.Document().owner;
     const bool loaded = m_profiles.Open(Core::Text::ToUtf8(configuration.GetServerIP().c_str()) + ":" +
                                             std::to_string(configuration.GetServerPort()),
                                         Core::Text::ToUtf8(LogInID), Core::Text::ToUtf8(Hero->ID), legacy);
-    if (oldOwner != m_profiles.Document().owner)
-    {
-        auto& stats = MUHelper::g_MuHelper.Statistics();
-        stats.Pause(std::chrono::steady_clock::now());
-        stats.Reset(std::chrono::steady_clock::now());
-    }
+    if (owner != m_profiles.Document().owner)
+        MUHelper::g_MuHelper.ExperienceRates().Reset();
     auto config = loaded ? m_profiles.Current() : legacy;
     Stage(config);
     if (!loaded)
@@ -88,20 +74,13 @@ MUHelper::ConfigData HelperAdvancedControls::Load(const MUHelper::ConfigData& le
 
 bool HelperAdvancedControls::Save(MUHelper::ConfigData& config)
 {
-    if (m_singleOrder < 0 || m_singleOrder >= static_cast<int>(Orders.size()) || m_areaOrder < 0 ||
-        m_areaOrder >= static_cast<int>(Orders.size()))
-    {
-        Fail();
-        return false;
-    }
-    m_settings.singlePriority = Orders[m_singleOrder];
-    m_settings.areaPriority = Orders[m_areaOrder];
     config.advanced = m_settings;
     if (!m_profiles.Save(config, m_profileName))
     {
         Fail();
         return false;
     }
+    m_profileNames[m_selectedProfile] = m_profileName;
     m_status = Core::Text::ToUtf8(I18N::Game::HelperSaved);
     Dirty();
     return true;
@@ -109,6 +88,8 @@ bool HelperAdvancedControls::Save(MUHelper::ConfigData& config)
 
 void HelperAdvancedControls::Switch(int index)
 {
+    if (index == m_selectedProfile)
+        return;
     if (MUHelper::g_MuHelper.IsActive())
     {
         m_status = Core::Text::ToUtf8(I18N::Game::HelperStopBeforeSwitch);
@@ -129,10 +110,12 @@ void HelperAdvancedControls::Switch(int index)
 
 void HelperAdvancedControls::SearchItems()
 {
-    m_items.clear();
-    m_items.push_back({-1, Core::Text::ToUtf8(I18N::Game::HelperAnyItem)});
-    const auto search = Fold(m_search);
     constexpr std::size_t MaximumSearchMatches = 200;
+    m_items.clear();
+    m_searchTypes.clear();
+    m_items.push_back({-2, Core::Text::ToUtf8(I18N::Game::HelperAllSearchMatches)});
+    m_searchTruncated = false;
+    const auto search = Fold(m_search);
     for (const auto& item : g_ItemDatabase.GetAllSlots())
     {
         if (!item.Exists())
@@ -141,12 +124,18 @@ void HelperAdvancedControls::SearchItems()
         if (!search.empty() && Fold(name).find(search) == std::string::npos)
             continue;
         if (m_items.size() > MaximumSearchMatches)
+        {
+            m_searchTruncated = true;
             break;
+        }
         const int type = item.group * MAX_ITEM_INDEX + item.number;
-        m_items.push_back({type, name + " [" + std::to_string(item.group) + "," + std::to_string(item.number) + "]"});
+        m_items.push_back({type, name});
+        m_searchTypes.push_back(type);
     }
-    if (m_rule.type >= 0 &&
-        std::none_of(m_items.begin(), m_items.end(), [this](const Choice& item) { return item.id == m_rule.type; }))
+    if (m_rule.type == -3)
+        m_items.push_back({-3, m_rule.label});
+    else if (m_rule.type >= 0 && std::none_of(m_items.begin(), m_items.end(),
+                                              [this](const Choice& choice) { return choice.id == m_rule.type; }))
         if (const auto* selected = g_ItemDatabase.Find(m_rule.type))
             m_items.push_back({m_rule.type, Core::Text::ToUtf8(selected->name.c_str())});
     m_previousSearch = m_search;
@@ -161,13 +150,12 @@ void HelperAdvancedControls::SyncRules()
         const auto& rule = m_settings.lootRules[index];
         const auto* item = g_ItemDatabase.Find(rule.type);
         const std::string identity =
-            item ? Core::Text::ToUtf8(item->name.c_str())
-                 : (rule.group >= 0 ? std::string("[") + std::to_string(rule.group) + ",*]" : "*");
+            !rule.types.empty() ? rule.label + " (" + std::to_string(rule.types.size()) + ")"
+            : item              ? Core::Text::ToUtf8(item->name.c_str())
+                                : (rule.group >= 0 ? std::string("[") + std::to_string(rule.group) + ",*]" : "*");
         const auto verb = rule.exclude ? I18N::Game::HelperExclude : I18N::Game::HelperInclude;
-        std::string summary = Core::Text::ToUtf8(verb) + " " + identity + " / +" +
-                              std::to_string(rule.exactLevel >= 0 ? rule.exactLevel : rule.minimumLevel) +
-                              (rule.exactLevel >= 0 ? " =" : " >=") + " / " +
-                              Core::Text::ToUtf8(I18N::Game::HelperPriority) + " " + std::to_string(rule.priority);
+        std::string summary = Core::Text::ToUtf8(verb) + " " + identity + (rule.exactLevel >= 0 ? " = +" : " >= +") +
+                              std::to_string(rule.exactLevel >= 0 ? rule.exactLevel : rule.minimumLevel);
         const auto option = [&summary](const wchar_t* label, int requirement)
         {
             if (requirement >= 0)
@@ -177,8 +165,6 @@ void HelperAdvancedControls::SyncRules()
         option(I18N::Game::HelperLuck, rule.luck);
         option(I18N::Game::HelperExcellent, rule.excellent);
         option(I18N::Game::HelperAncient, rule.ancient);
-        if (rule.slot >= 0 && rule.slot + 1 < static_cast<int>(m_slots.size()))
-            summary += " / " + m_slots[rule.slot + 1].text;
         m_rules.push_back({static_cast<int>(index), std::move(summary)});
     }
     Dirty();
@@ -186,20 +172,60 @@ void HelperAdvancedControls::SyncRules()
 
 void HelperAdvancedControls::AddRule()
 {
+    if (m_search != m_previousSearch || m_items.empty())
+        SearchItems();
     auto rule = m_rule;
-    if (m_family && rule.type >= 0)
-    {
-        rule.group = rule.type / MAX_ITEM_INDEX;
-        rule.type = -1;
-    }
-    if (!MUHelper::ValidRule(rule) || m_settings.lootRules.size() >= 64 ||
-        (rule.type >= 0 && !g_ItemDatabase.Find(rule.type)))
+    if (!ResolveSelection(rule))
+        return;
+    if (!MUHelper::ValidRule(rule) || (rule.type >= 0 && !g_ItemDatabase.Find(rule.type)))
     {
         Fail();
         return;
     }
-    m_settings.lootRules.push_back(rule);
+    if (m_ruleIndex >= 0 && m_ruleIndex < static_cast<int>(m_settings.lootRules.size()))
+        m_settings.lootRules[m_ruleIndex] = std::move(rule);
+    else if (m_settings.lootRules.size() < 64)
+        m_settings.lootRules.push_back(std::move(rule));
+    else
+    {
+        Fail();
+        return;
+    }
+    ResetRule();
     SyncRules();
+}
+
+bool HelperAdvancedControls::ResolveSelection(MUHelper::HelperLootRule& rule)
+{
+    if (rule.type == -2)
+    {
+        if (m_search.empty() || m_searchTruncated)
+        {
+            m_status = Core::Text::ToUtf8(I18N::Game::HelperNarrowSearch);
+            Dirty();
+            return false;
+        }
+        rule.types = m_searchTypes;
+        std::sort(rule.types.begin(), rule.types.end());
+        rule.types.erase(std::unique(rule.types.begin(), rule.types.end()), rule.types.end());
+        rule.label = m_search;
+        rule.type = -1;
+        if (rule.types.empty())
+        {
+            Fail();
+            return false;
+        }
+    }
+    if (rule.type == -3)
+    {
+        if (rule.types.empty())
+        {
+            Fail();
+            return false;
+        }
+        rule.type = -1;
+    }
+    return true;
 }
 
 void HelperAdvancedControls::Update()
@@ -207,21 +233,17 @@ void HelperAdvancedControls::Update()
     if (m_search != m_previousSearch || m_items.empty())
         SearchItems();
     const auto now = std::chrono::steady_clock::now();
-    if (now < m_nextStatistics)
+    if (now < m_nextRates)
         return;
-    m_nextStatistics = now + std::chrono::seconds(1);
-    const auto& stats = MUHelper::g_MuHelper.Statistics();
-    const double seconds = stats.Seconds(now);
-    std::ostringstream text;
-    text << static_cast<std::uint64_t>(seconds) << " s / XP " << stats.Experience() << " / ML XP "
-         << stats.MasterExperience() << "\n"
-         << (seconds > 0 ? stats.Experience() * 3600.0 / seconds : 0) << " XP/h\n"
-         << stats.Kills() << " / " << stats.Deaths() << "\n"
-         << stats.Pickups()[0] << " / " << stats.Pickups()[1] << " / " << stats.Pickups()[2] << "\n"
-         << stats.PotionRequests() << " / " << stats.Recoveries();
-    m_statistics = text.str();
+    m_nextRates = now + std::chrono::seconds(1);
+    const auto& rates = MUHelper::g_MuHelper.ExperienceRates();
+    m_xpRate = std::to_string(rates.PerHour(false, now));
+    m_masterRate = std::to_string(rates.PerHour(true, now));
     if (m_markDirty)
-        m_markDirty("adv_statistics");
+    {
+        m_markDirty("adv_xp_rate");
+        m_markDirty("adv_master_rate");
+    }
 }
 
 void HelperAdvancedControls::Bind(Rml::DataModelConstructor& c, std::function<bool()> commit,
@@ -237,7 +259,6 @@ void HelperAdvancedControls::Bind(Rml::DataModelConstructor& c, std::function<bo
     BindChoices(c);
     BindProfileFields(c);
     BindLootFields(c);
-    BindCombatFields(c);
     BindEvents(c);
     BindLabels(c);
     BindDropdowns(c);
@@ -254,17 +275,12 @@ void HelperAdvancedControls::BindChoices(Rml::DataModelConstructor& c)
 void HelperAdvancedControls::BindProfileFields(Rml::DataModelConstructor& c)
 {
     BindValue(c, "adv_name", &m_profileName);
-    BindValue(c, "adv_profiles", &m_profileChoices);
-    m_slots.clear();
-    m_slots.push_back({-1, Core::Text::ToUtf8(I18N::Game::HelperAny)});
-    const wchar_t* slotNames[] = {I18N::Game::HelperMainHand, I18N::Game::HelperOffHand, I18N::Game::HelperHelm,
-                                  I18N::Game::HelperArmor,    I18N::Game::HelperPants,   I18N::Game::HelperGloves,
-                                  I18N::Game::HelperBoots,    I18N::Game::HelperWings,   I18N::Game::HelperPet,
-                                  I18N::Game::HelperPendant,  I18N::Game::HelperRing};
-    for (std::size_t i = 0; i < std::size(slotNames); ++i)
-        m_slots.push_back({static_cast<int>(i), Core::Text::ToUtf8(slotNames[i])});
-    BindValue(c, "adv_slots", &m_slots);
-    BindValue(c, "adv_target_profile", &m_targetProfile);
+    BindValue(c, "adv_xp_rate", &m_xpRate);
+    BindValue(c, "adv_master_rate", &m_masterRate);
+    BindValue(c, "adv_more", &m_moreOptions);
+    BindValue(c, "adv_selected_profile", &m_selectedProfile);
+    for (std::size_t index = 0; index < m_profileNames.size(); ++index)
+        BindValue(c, "adv_profile_" + std::to_string(index), &m_profileNames[index]);
     BindValue(c, "adv_status", &m_status);
     BindValue(c, "adv_search", &m_search);
     BindValue(c, "adv_items", &m_items);
@@ -274,58 +290,62 @@ void HelperAdvancedControls::BindProfileFields(Rml::DataModelConstructor& c)
 void HelperAdvancedControls::BindLootFields(Rml::DataModelConstructor& c)
 {
     BindValue(c, "adv_rule_index", &m_ruleIndex);
+    BindValue(c, "adv_action", &m_ruleAction);
     BindValue(c, "adv_type", &m_rule.type);
     BindValue(c, "adv_minimum", &m_rule.minimumLevel);
-    BindValue(c, "adv_exact", &m_rule.exactLevel);
     BindValue(c, "adv_luck", &m_rule.luck);
     BindValue(c, "adv_excellent", &m_rule.excellent);
     BindValue(c, "adv_ancient", &m_rule.ancient);
-    BindValue(c, "adv_slot", &m_rule.slot);
-    BindValue(c, "adv_priority", &m_rule.priority);
     BindValue(c, "adv_exclude", &m_rule.exclude);
-    BindValue(c, "adv_family", &m_family);
-    BindValue(c, "adv_restrict", &m_settings.restrictToRules);
-    BindValue(c, "adv_reserve", &m_settings.reserveCells);
-    BindValue(c, "adv_scarce", &m_settings.scarcePriority);
-}
-
-void HelperAdvancedControls::BindCombatFields(Rml::DataModelConstructor& c)
-{
-    BindValue(c, "adv_smart", &m_settings.smartCombat);
-    m_orders.clear();
-    for (std::size_t i = 0; i < Orders.size(); ++i)
-        m_orders.push_back({static_cast<int>(i), std::to_string(Orders[i][0] + 1) + " > " +
-                                                     std::to_string(Orders[i][1] + 1) + " > " +
-                                                     std::to_string(Orders[i][2] + 1)});
-    BindValue(c, "adv_orders", &m_orders);
-    BindValue(c, "adv_single", &m_singleOrder);
-    BindValue(c, "adv_area", &m_areaOrder);
-    BindValue(c, "adv_area_count", &m_settings.areaMonsterCount);
-    BindValue(c, "adv_mana_reserve", &m_settings.manaReservePercent);
-    BindValue(c, "adv_ag_reserve", &m_settings.agReservePercent);
-    BindValue(c, "adv_mana_potion", &m_settings.manaPotion);
-    BindValue(c, "adv_mana_threshold", &m_settings.manaPotionPercent);
-    BindValue(c, "adv_stop", &m_settings.emergencyStopPercent);
-    BindValue(c, "adv_statistics", &m_statistics);
 }
 
 void HelperAdvancedControls::BindEvents(Rml::DataModelConstructor& c)
 {
-    BindDropdownEvents(c);
-    c.BindEventCallback("advanced_switch",
+    c.BindEventCallback("advanced_profile",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
                         {
                             if (args.size() == 1)
                                 Switch(args[0].Get<int>(-1));
                         });
+    c.BindEventCallback("advanced_page",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+                        {
+                            if (args.size() != 1)
+                                return;
+                            const int page = args[0].Get<int>(-1);
+                            if (page < 0 || page > 1)
+                                return;
+                            m_page = page;
+                            m_openDropdown.clear();
+                            Dirty();
+                        });
+    c.BindEventCallback("advanced_save",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { m_commit(); });
+    BindRuleEvents(c);
+}
+
+void HelperAdvancedControls::BindRuleEvents(Rml::DataModelConstructor& c)
+{
     c.BindEventCallback("advanced_add",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { AddRule(); });
+    c.BindEventCallback("advanced_new",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&)
+                        {
+                            ResetRule();
+                            Dirty();
+                        });
+    c.BindEventCallback("advanced_edit",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+                        {
+                            if (args.size() == 1)
+                                EditRule(args[0].Get<int>(-1));
+                        });
     c.BindEventCallback("advanced_remove",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&)
                         {
                             if (m_ruleIndex >= 0 && m_ruleIndex < static_cast<int>(m_settings.lootRules.size()))
                                 m_settings.lootRules.erase(m_settings.lootRules.begin() + m_ruleIndex);
-                            m_ruleIndex = -1;
+                            ResetRule();
                             SyncRules();
                         });
     c.BindEventCallback("advanced_toggle",
@@ -334,20 +354,35 @@ void HelperAdvancedControls::BindEvents(Rml::DataModelConstructor& c)
                             if (args.size() != 1)
                                 return;
                             const auto key = args[0].Get<Rml::String>();
-                            if (key == "family")
-                                m_family = !m_family;
-                            else if (key == "exclude")
+                            if (key == "exclude")
                                 m_rule.exclude = !m_rule.exclude;
-                            else if (key == "restrict")
-                                m_settings.restrictToRules = !m_settings.restrictToRules;
-                            else if (key == "smart")
-                                m_settings.smartCombat = !m_settings.smartCombat;
-                            else if (key == "mana")
-                                m_settings.manaPotion = !m_settings.manaPotion;
+                            else if (key == "more")
+                                m_moreOptions = !m_moreOptions;
                             Dirty();
                         });
-    c.BindEventCallback("advanced_reset_stats", [](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&)
-                        { MUHelper::g_MuHelper.Statistics().Reset(std::chrono::steady_clock::now()); });
+}
+
+void HelperAdvancedControls::ResetRule()
+{
+    m_items.clear();
+    m_rule = {};
+    m_moreOptions = false;
+    m_rule.type = -2;
+    m_ruleIndex = -1;
+    m_ruleAction = Core::Text::ToUtf8(I18N::Game::HelperAddRule);
+}
+
+void HelperAdvancedControls::EditRule(int index)
+{
+    if (index < 0 || index >= static_cast<int>(m_settings.lootRules.size()))
+        return;
+    m_ruleIndex = index;
+    m_rule = m_settings.lootRules[index];
+    m_moreOptions = m_rule.excellent >= 0 || m_rule.ancient >= 0 || m_rule.exclude;
+    if (!m_rule.types.empty())
+        m_rule.type = -3;
+    m_ruleAction = Core::Text::ToUtf8(I18N::Game::HelperUpdateRule);
+    SearchItems();
 }
 
 void HelperAdvancedControls::BindDropdownEvents(Rml::DataModelConstructor& c)
@@ -400,7 +435,16 @@ void HelperAdvancedControls::Choose(const std::string& key, int value)
     if (std::none_of(dropdown.choices->begin(), dropdown.choices->end(),
                      [value](const Choice& choice) { return choice.id == value; }))
         return;
+    if (key == "adv_type" && value == -3 && m_rule.types.empty())
+        return;
     *dropdown.value = value;
+    if (key == "adv_type" && value != -3)
+    {
+        m_rule.types.clear();
+        m_rule.label.clear();
+        m_rule.group = -1;
+        m_rule.slot = -1;
+    }
     m_openDropdown.clear();
     Dirty();
 }
@@ -412,9 +456,6 @@ void HelperAdvancedControls::BindDropdowns(Rml::DataModelConstructor& c)
     m_openDropdown.clear();
     BindValue(c, "adv_page", &m_page);
     BindValue(c, "adv_open_dropdown", &m_openDropdown);
-    m_staticChoices["adv_page"] = {
-        {0, m_labels["profiles"]}, {1, m_labels["loot"]}, {2, m_labels["combat"]}, {3, m_labels["stats"]}};
-    RegisterDropdown(c, "adv_page", m_page, m_staticChoices["adv_page"]);
     RegisterNumericDropdowns(c);
     for (const auto& field :
          {std::pair{"adv_luck", &m_rule.luck}, {"adv_excellent", &m_rule.excellent}, {"adv_ancient", &m_rule.ancient}})
@@ -423,85 +464,54 @@ void HelperAdvancedControls::BindDropdowns(Rml::DataModelConstructor& c)
         choices = {{-1, m_labels["any"]}, {1, m_labels["yes"]}, {0, m_labels["no"]}};
         RegisterDropdown(c, field.first, *field.second, choices);
     }
-    RegisterDropdown(c, "adv_target_profile", m_targetProfile, m_profileChoices);
     RegisterDropdown(c, "adv_type", m_rule.type, m_items);
-    RegisterDropdown(c, "adv_slot", m_rule.slot, m_slots);
-    RegisterDropdown(c, "adv_rule_index", m_ruleIndex, m_rules);
-    RegisterDropdown(c, "adv_single", m_singleOrder, m_orders);
-    RegisterDropdown(c, "adv_area", m_areaOrder, m_orders);
     SyncDropdownLabels();
 }
 
 void HelperAdvancedControls::RegisterNumericDropdowns(Rml::DataModelConstructor& c)
 {
-    struct NumericField
-    {
-        const char* key;
-        int* value;
-        int first;
-        int last;
-    };
-    const NumericField fields[] = {{"adv_minimum", &m_rule.minimumLevel, 0, 15},
-                                   {"adv_exact", &m_rule.exactLevel, -1, 15},
-                                   {"adv_priority", &m_rule.priority, 0, 9},
-                                   {"adv_scarce", &m_settings.scarcePriority, 0, 9},
-                                   {"adv_reserve", &m_settings.reserveCells, 0, 240},
-                                   {"adv_area_count", &m_settings.areaMonsterCount, 2, 20},
-                                   {"adv_mana_reserve", &m_settings.manaReservePercent, 0, 100},
-                                   {"adv_ag_reserve", &m_settings.agReservePercent, 0, 100},
-                                   {"adv_mana_threshold", &m_settings.manaPotionPercent, 0, 100},
-                                   {"adv_stop", &m_settings.emergencyStopPercent, 0, 50}};
-    for (const auto& field : fields)
-    {
-        auto& choices = m_staticChoices[field.key];
-        for (int value = field.first; value <= field.last; ++value)
-            choices.push_back({value, value == -1 ? "*" : std::to_string(value)});
-        RegisterDropdown(c, field.key, *field.value, choices);
-    }
+    auto& choices = m_staticChoices["adv_minimum"];
+    constexpr int MaximumLevel = 15;
+    for (int level = 0; level <= MaximumLevel; ++level)
+        choices.push_back({level, "+" + std::to_string(level)});
+    RegisterDropdown(c, "adv_minimum", m_rule.minimumLevel, choices);
 }
 
 void HelperAdvancedControls::BindLabels(Rml::DataModelConstructor& c)
 {
     // Labels are bound once per model creation and participate in normal locale/theme rebuilding.
-    const std::pair<const char*, const wchar_t*> labels[] = {{"title", I18N::Game::HelperAdvanced},
-                                                             {"profiles", I18N::Game::HelperProfiles},
-                                                             {"profiles_help", I18N::Game::HelperProfilesHelp},
-                                                             {"switch_to", I18N::Game::HelperSwitchTo},
-                                                             {"loot", I18N::Game::HelperLootRules},
-                                                             {"combat", I18N::Game::HelperCombatSafety},
-                                                             {"stats", I18N::Game::HelperSessionStatistics},
-                                                             {"name", I18N::Game::HelperProfileName},
-                                                             {"switch", I18N::Game::HelperSaveAndSwitch},
-                                                             {"search", I18N::Game::HelperSearchItems},
-                                                             {"family", I18N::Game::HelperWholeFamily},
-                                                             {"minimum", I18N::Game::HelperMinimumLevel},
-                                                             {"exact", I18N::Game::HelperExactLevel},
-                                                             {"luck", I18N::Game::HelperLuck},
-                                                             {"excellent", I18N::Game::HelperExcellent},
-                                                             {"ancient", I18N::Game::HelperAncient},
-                                                             {"exclude", I18N::Game::HelperExclude},
-                                                             {"priority", I18N::Game::HelperPriority},
-                                                             {"restrict", I18N::Game::HelperRulesOnly},
-                                                             {"reserve", I18N::Game::HelperReserveCells},
-                                                             {"scarce", I18N::Game::HelperScarcePriority},
-                                                             {"smart", I18N::Game::HelperPriorityCombat},
-                                                             {"single", I18N::Game::HelperSingleFirst},
-                                                             {"area", I18N::Game::HelperAreaFirst},
-                                                             {"count", I18N::Game::HelperAreaCount},
-                                                             {"mana", I18N::Game::HelperManaReserve},
-                                                             {"ag", I18N::Game::HelperAGReserve},
-                                                             {"potion", I18N::Game::HelperManaPotion},
-                                                             {"threshold", I18N::Game::HelperManaThreshold},
-                                                             {"stop", I18N::Game::HelperEmergencyStop},
-                                                             {"stats_help", I18N::Game::HelperStatisticsHelp},
-                                                             {"help", I18N::Game::HelperRulesHelp},
-                                                             {"any", I18N::Game::HelperAny},
-                                                             {"yes", I18N::Game::HelperRequired},
-                                                             {"no", I18N::Game::HelperAbsent},
-                                                             {"slot", I18N::Game::HelperEquipmentSlot},
-                                                             {"add", I18N::Game::HelperAddRule},
-                                                             {"remove", I18N::Game::HelperRemoveRule},
-                                                             {"reset", I18N::Game::HelperResetStatistics}};
+    const std::pair<const char*, const wchar_t*> labels[] = {
+        {"title", I18N::Game::HelperAdvanced},
+        {"profiles", I18N::Game::HelperProfiles},
+        {"profiles_help", I18N::Game::HelperProfilesHelp},
+        {"switch_to", I18N::Game::HelperSwitchTo},
+        {"loot", I18N::Game::HelperLootRules},
+        {"name", I18N::Game::HelperProfileName},
+        {"switch", I18N::Game::HelperSaveAndSwitch},
+        {"search", I18N::Game::HelperSearchItems},
+        {"minimum", I18N::Game::HelperMinimumLevel},
+        {"exact", I18N::Game::HelperExactLevel},
+        {"luck", I18N::Game::HelperLuck},
+        {"excellent", I18N::Game::HelperExcellent},
+        {"ancient", I18N::Game::HelperAncient},
+        {"exclude", I18N::Game::HelperExclude},
+        {"priority", I18N::Game::HelperPriority},
+        {"restrict", I18N::Game::HelperRulesOnly},
+        {"help", I18N::Game::HelperRulesHelp},
+        {"any", I18N::Game::HelperAny},
+        {"yes", I18N::Game::HelperRequired},
+        {"no", I18N::Game::HelperAbsent},
+        {"slot", I18N::Game::HelperEquipmentSlot},
+        {"add", I18N::Game::HelperAddRule},
+        {"remove", I18N::Game::HelperRemoveRule},
+        {"new", I18N::Game::HelperNewRule},
+        {"update", I18N::Game::HelperUpdateRule},
+        {"save", I18N::Game::HelperSaveProfile},
+        {"back", I18N::Game::HelperBack},
+        {"xp_rate", I18N::Game::HelperXpPerHour},
+        {"master_rate", I18N::Game::HelperMasterXpPerHour},
+        {"more", I18N::Game::HelperMoreOptions},
+    };
     for (const auto& [key, value] : labels)
     {
         m_labels[key] = Core::Text::ToUtf8(value);
