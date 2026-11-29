@@ -269,13 +269,15 @@ TEST_CASE("All Rage Fighter buff slots yield to combat after a cast or failure [
         MUHelper::g_MuHelper.Load(config);
         for (const auto skill : config.aiBuff)
             castResults[static_cast<ActionSkillType>(skill)] = result;
+        auto expectedAttack = Primary;
         for (const auto skill : config.aiBuff)
         {
             submittedCasts.clear();
             fixture.Tick();
             REQUIRE(submittedCasts.size() == 2);
             CHECK(submittedCasts.front().first == static_cast<ActionSkillType>(skill));
-            CHECK(submittedCasts.back().first == Primary);
+            CHECK(submittedCasts.back().first == expectedAttack);
+            expectedAttack = expectedAttack == Primary ? Extra : Primary;
         }
     }
 }
