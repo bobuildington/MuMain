@@ -37,6 +37,12 @@ class BuildPlanTests(unittest.TestCase):
         self.assertFalse(any(self.plan(draft=True).values()))
         self.assertTrue(self.plan(draft=False)["macos"])
 
+    def test_fork_drafts_build_without_publishing_a_release(self):
+        self.assertEqual(self.plan(draft=True, repository="bobuildington/MuMain"),
+                         dict(linux=True, macos=True, windows=True, release=False))
+        self.assertFalse(any(self.plan(draft=True, repository="bobuildington/MuMain",
+                                       paths=("docs/mu-helper-upgrade.md",)).values()))
+
     def test_docs_skip_compilation(self):
         paths = ("README.md", "docs/build/README.md", "docs/image.png")
         for event_name in ("pull_request", "push"):

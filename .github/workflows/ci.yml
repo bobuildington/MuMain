@@ -708,13 +708,13 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache.outputs.cache-primary-key }}
 
-      # Only the release runs hand their builds on, as on Linux and macOS.
+      # Fork draft PRs also keep a Windows build for owner testing; this does not publish a release.
       - name: Archive runtime
-        if: needs.quality.outputs.release == 'true'
+        if: needs.quality.outputs.release == 'true' || (github.event_name == 'pull_request' && github.repository != 'sven-n/MuMain')
         run: tar -czf MuMain-windows-native-x64-release-editor-off-no-data.tar.gz -C out/build/windows-ci-x64-release/src/Release .
 
       - name: Upload runtime artifact
-        if: needs.quality.outputs.release == 'true'
+        if: needs.quality.outputs.release == 'true' || (github.event_name == 'pull_request' && github.repository != 'sven-n/MuMain')
         uses: actions/upload-artifact@v7
         with:
           name: mu-client-windows-native-x64-release-editor-off-no-data-main
