@@ -206,3 +206,24 @@
 
 /* --- Piece offsets ----------------------------------------------------------------------------- */
 #mhc_body .mh-check .checkbox-box { margin: 1px; }
+
+/* Advanced helper: panel-relative scroll surface; the existing dock/root owns scaling. */
+#helper_open_advanced { position: absolute; left: 16px; right: 16px; top: 170px; height: 28px; text-align: center; }
+#helper_advanced { position: absolute; left: 12px; right: 12px; top: 76px; bottom: 44px; padding: 6px; box-sizing: border-box; overflow: hidden auto; color: token(text-primary); background-color: token(surface-control); pointer-events: auto; }
+#helper_advanced.hidden, #helper_open_advanced.hidden, #helper_advanced .hidden { display: none; }
+#helper_advanced label, #helper_advanced input, #helper_advanced .btn { display: block; width: 100%; box-sizing: border-box; margin-bottom: 5px; }
+#helper_advanced label { white-space: normal; }
+#helper_advanced input { height: 24px; }
+#helper_advanced .btn { position: relative; left: auto; top: auto; height: auto; line-height: 1.25; padding: 5px 3px; font-size: 1em; min-height: 24px; white-space: normal; click-sound: confirm; }
+#helper_advanced p, #helper_advanced .helper-status { white-space: normal; margin-bottom: 6px; }
+#helper_advanced .helper-toggle { display: flex; margin: 5px 0; pointer-events: auto; }
+#helper_advanced .helper-toggle-box { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 1px token(border-frame); }
+#helper_advanced .helper-toggle-box.checked { background-color: token(accent-gold); }
+#helper_advanced .helper-statistics { white-space: pre-wrap; }
+
+#helper_advanced .helper-dropdown { position: relative; margin-bottom: 6px; }
+#helper_advanced .helper-dropdown-value { min-height: 24px; padding: 3px 4px; white-space: normal; cursor: pointer; }
+#helper_advanced .helper-dropdown-list { position: relative; max-height: 120px; overflow-y: auto; background-color: token(surface-control); border: 1px token(border-frame); pointer-events: auto; }
+#helper_advanced .helper-dropdown-list.hidden { display: none; }
+#helper_advanced .helper-dropdown-option { padding: 4px; white-space: normal; cursor: pointer; pointer-events: auto; }
+#helper_advanced .helper-dropdown-option:hover, #helper_advanced .helper-dropdown-option.selected { color: token(accent-gold); }

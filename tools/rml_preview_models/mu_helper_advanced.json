@@ -1,0 +1,1084 @@
+{
+  "states": {
+    "profiles": {
+      "mu_helper_config": {
+        "active_tab": 3,
+        "text_px": 12,
+        "labels": {
+          "title": "MU Helper",
+          "tab_hunting": "Hunting",
+          "tab_obtaining": "Obtaining",
+          "tab_other": "Other",
+          "init": "Initialization",
+          "save": "Save",
+          "close_tip": "Close"
+        },
+        "features": {},
+        "checks": {},
+        "slots": {},
+        "extra_items": [],
+        "adv_page": 0,
+        "adv_name": "Farming",
+        "adv_profiles": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_slots": [
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 2, "text": "Helm"},
+          {"id": 3, "text": "Armor"},
+          {"id": 4, "text": "Pants"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 6, "text": "Boots"},
+          {"id": 7, "text": "Wings"},
+          {"id": 8, "text": "Pet"},
+          {"id": 9, "text": "Pendant"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_target_profile": 0,
+        "adv_status": "Offline layout preview",
+        "adv_search": "Grand Soul",
+        "adv_items": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_rules": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_rule_index": -1,
+        "adv_type": 4114,
+        "adv_minimum": 3,
+        "adv_exact": -1,
+        "adv_luck": 1,
+        "adv_excellent": -1,
+        "adv_ancient": -1,
+        "adv_slot": -1,
+        "adv_priority": 5,
+        "adv_exclude": 0,
+        "adv_family": 0,
+        "adv_restrict": 0,
+        "adv_reserve": 0,
+        "adv_scarce": 0,
+        "adv_smart": 0,
+        "adv_orders": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_single": 0,
+        "adv_area": 0,
+        "adv_area_count": 3,
+        "adv_mana_reserve": 0,
+        "adv_ag_reserve": 0,
+        "adv_mana_potion": 0,
+        "adv_mana_threshold": 0,
+        "adv_stop": 0,
+        "adv_statistics": "3600 s / XP 125000 / ML XP 0\n125000 XP/h\n350 / 0\n75 / 12 / 90\n14 / 2",
+        "adv_label_title": "Advanced helper",
+        "adv_label_profiles": "Profiles",
+        "adv_label_loot": "Loot rules",
+        "adv_label_combat": "Combat and safety",
+        "adv_label_stats": "Session statistics",
+        "adv_label_name": "Profile name (1-48 UTF-8 bytes)",
+        "adv_label_switch": "Save edits and switch",
+        "adv_label_search": "Search items (up to 200 matches)",
+        "adv_label_family": "Match the selected item family",
+        "adv_label_minimum": "Minimum upgrade level",
+        "adv_label_exact": "Exact upgrade level (* means any)",
+        "adv_label_luck": "Luck",
+        "adv_label_excellent": "Excellent",
+        "adv_label_ancient": "Ancient",
+        "adv_label_exclude": "Exclude this match",
+        "adv_label_priority": "Pickup priority (higher wins)",
+        "adv_label_restrict": "Pick only matching inclusion rules",
+        "adv_label_reserve": "Reserve empty inventory cells",
+        "adv_label_scarce": "Priority allowed to use reserved cells",
+        "adv_label_smart": "Use skill priority instead of rotation",
+        "adv_label_single": "Attack slot order against one monster",
+        "adv_label_area": "Attack slot order against groups",
+        "adv_label_count": "Nearby monsters for group priority",
+        "adv_label_mana": "Mana reserve after casting (%)",
+        "adv_label_ag": "AG reserve after casting (%)",
+        "adv_label_potion": "Use mana potions automatically",
+        "adv_label_threshold": "Use mana potion at or below (%)",
+        "adv_label_stop": "Stop helper below health % (0 disables)",
+        "adv_label_stats_help": "Active seconds; normal/master EXP awards; normal EXP/hour; own kill awards/deaths; confirmed Zen/equipment/other pickups; potion requests/recovery events. Stopping or disconnecting pauses time. Potion requests are not confirmed uses.",
+        "adv_label_help": "Every condition in a rule must match. Exclusions override all inclusions. Higher priorities are collected first. Save commits the current profile. To require +3 AND Luck choose minimum 3 and Luck Required. Use exact 3 if higher upgrades should be refused. Select each Grand Soul piece by its real name.",
+        "adv_label_any": "Any",
+        "adv_label_yes": "Required",
+        "adv_label_no": "Absent",
+        "adv_label_slot": "Equipment slot",
+        "adv_label_add": "Add rule",
+        "adv_label_remove": "Remove selected rule",
+        "adv_label_reset": "Reset session statistics",
+        "adv_open_dropdown": "",
+        "adv_choices_adv_minimum": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 8, "text": "8"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_exact": [
+          {"id": -1, "text": "*"},
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 7, "text": "7"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_priority": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_scarce": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 120, "text": "120"},
+          {"id": 240, "text": "240"}
+        ],
+        "adv_choices_adv_area_count": [
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 4, "text": "4"},
+          {"id": 11, "text": "11"},
+          {"id": 20, "text": "20"}
+        ],
+        "adv_choices_adv_mana_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_ag_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_mana_threshold": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_stop": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 25, "text": "25"},
+          {"id": 50, "text": "50"}
+        ],
+        "adv_choices_adv_luck": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_excellent": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_ancient": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_page": [
+          {"id": 0, "text": "Profiles"},
+          {"id": 1, "text": "Loot rules"},
+          {"id": 2, "text": "Combat and safety"},
+          {"id": 3, "text": "Session statistics"}
+        ],
+        "adv_choices_adv_target_profile": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_choices_adv_type": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_choices_adv_slot": [
+          {"id": -1, "text": "Any"},
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_choices_adv_rule_index": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_choices_adv_single": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_choices_adv_area": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_display_adv_minimum": "3",
+        "adv_display_adv_exact": "*",
+        "adv_display_adv_priority": "5",
+        "adv_display_adv_scarce": "0",
+        "adv_display_adv_reserve": "0",
+        "adv_display_adv_area_count": "3",
+        "adv_display_adv_mana_reserve": "0",
+        "adv_display_adv_ag_reserve": "0",
+        "adv_display_adv_mana_threshold": "0",
+        "adv_display_adv_stop": "0",
+        "adv_display_adv_luck": "Required",
+        "adv_display_adv_excellent": "Any",
+        "adv_display_adv_ancient": "Any",
+        "adv_display_adv_page": "Profiles",
+        "adv_display_adv_target_profile": "Farming",
+        "adv_display_adv_type": "Grand Soul Armor [8,18]",
+        "adv_display_adv_slot": "Any",
+        "adv_display_adv_rule_index": "-",
+        "adv_display_adv_single": "1 > 2 > 3",
+        "adv_display_adv_area": "1 > 2 > 3",
+        "adv_label_profiles_help": "Three profiles belong to this server, account and character. Save updates the current profile. Save edits and switch saves before changing profiles; stop the helper first. Initialization resets the current settings; Save keeps the reset.",
+        "adv_label_switch_to": "Switch to profile"
+      }
+    },
+    "loot": {
+      "mu_helper_config": {
+        "active_tab": 3,
+        "text_px": 12,
+        "labels": {
+          "title": "MU Helper",
+          "tab_hunting": "Hunting",
+          "tab_obtaining": "Obtaining",
+          "tab_other": "Other",
+          "init": "Initialization",
+          "save": "Save",
+          "close_tip": "Close"
+        },
+        "features": {},
+        "checks": {},
+        "slots": {},
+        "extra_items": [],
+        "adv_page": 1,
+        "adv_name": "Farming",
+        "adv_profiles": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_slots": [
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 2, "text": "Helm"},
+          {"id": 3, "text": "Armor"},
+          {"id": 4, "text": "Pants"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 6, "text": "Boots"},
+          {"id": 7, "text": "Wings"},
+          {"id": 8, "text": "Pet"},
+          {"id": 9, "text": "Pendant"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_target_profile": 0,
+        "adv_status": "Offline layout preview",
+        "adv_search": "Grand Soul",
+        "adv_items": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_rules": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_rule_index": -1,
+        "adv_type": 4114,
+        "adv_minimum": 3,
+        "adv_exact": -1,
+        "adv_luck": 1,
+        "adv_excellent": -1,
+        "adv_ancient": -1,
+        "adv_slot": -1,
+        "adv_priority": 5,
+        "adv_exclude": 0,
+        "adv_family": 0,
+        "adv_restrict": 0,
+        "adv_reserve": 0,
+        "adv_scarce": 0,
+        "adv_smart": 0,
+        "adv_orders": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_single": 0,
+        "adv_area": 0,
+        "adv_area_count": 3,
+        "adv_mana_reserve": 0,
+        "adv_ag_reserve": 0,
+        "adv_mana_potion": 0,
+        "adv_mana_threshold": 0,
+        "adv_stop": 0,
+        "adv_statistics": "3600 s / XP 125000 / ML XP 0\n125000 XP/h\n350 / 0\n75 / 12 / 90\n14 / 2",
+        "adv_label_title": "Advanced helper",
+        "adv_label_profiles": "Profiles",
+        "adv_label_loot": "Loot rules",
+        "adv_label_combat": "Combat and safety",
+        "adv_label_stats": "Session statistics",
+        "adv_label_name": "Profile name (1-48 UTF-8 bytes)",
+        "adv_label_switch": "Save edits and switch",
+        "adv_label_search": "Search items (up to 200 matches)",
+        "adv_label_family": "Match the selected item family",
+        "adv_label_minimum": "Minimum upgrade level",
+        "adv_label_exact": "Exact upgrade level (* means any)",
+        "adv_label_luck": "Luck",
+        "adv_label_excellent": "Excellent",
+        "adv_label_ancient": "Ancient",
+        "adv_label_exclude": "Exclude this match",
+        "adv_label_priority": "Pickup priority (higher wins)",
+        "adv_label_restrict": "Pick only matching inclusion rules",
+        "adv_label_reserve": "Reserve empty inventory cells",
+        "adv_label_scarce": "Priority allowed to use reserved cells",
+        "adv_label_smart": "Use skill priority instead of rotation",
+        "adv_label_single": "Attack slot order against one monster",
+        "adv_label_area": "Attack slot order against groups",
+        "adv_label_count": "Nearby monsters for group priority",
+        "adv_label_mana": "Mana reserve after casting (%)",
+        "adv_label_ag": "AG reserve after casting (%)",
+        "adv_label_potion": "Use mana potions automatically",
+        "adv_label_threshold": "Use mana potion at or below (%)",
+        "adv_label_stop": "Stop helper below health % (0 disables)",
+        "adv_label_stats_help": "Active seconds; normal/master EXP awards; normal EXP/hour; own kill awards/deaths; confirmed Zen/equipment/other pickups; potion requests/recovery events. Stopping or disconnecting pauses time. Potion requests are not confirmed uses.",
+        "adv_label_help": "Every condition in a rule must match. Exclusions override all inclusions. Higher priorities are collected first. Save commits the current profile. To require +3 AND Luck choose minimum 3 and Luck Required. Use exact 3 if higher upgrades should be refused. Select each Grand Soul piece by its real name.",
+        "adv_label_any": "Any",
+        "adv_label_yes": "Required",
+        "adv_label_no": "Absent",
+        "adv_label_slot": "Equipment slot",
+        "adv_label_add": "Add rule",
+        "adv_label_remove": "Remove selected rule",
+        "adv_label_reset": "Reset session statistics",
+        "adv_open_dropdown": "",
+        "adv_choices_adv_minimum": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 8, "text": "8"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_exact": [
+          {"id": -1, "text": "*"},
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 7, "text": "7"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_priority": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_scarce": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 120, "text": "120"},
+          {"id": 240, "text": "240"}
+        ],
+        "adv_choices_adv_area_count": [
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 4, "text": "4"},
+          {"id": 11, "text": "11"},
+          {"id": 20, "text": "20"}
+        ],
+        "adv_choices_adv_mana_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_ag_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_mana_threshold": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_stop": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 25, "text": "25"},
+          {"id": 50, "text": "50"}
+        ],
+        "adv_choices_adv_luck": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_excellent": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_ancient": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_page": [
+          {"id": 0, "text": "Profiles"},
+          {"id": 1, "text": "Loot rules"},
+          {"id": 2, "text": "Combat and safety"},
+          {"id": 3, "text": "Session statistics"}
+        ],
+        "adv_choices_adv_target_profile": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_choices_adv_type": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_choices_adv_slot": [
+          {"id": -1, "text": "Any"},
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_choices_adv_rule_index": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_choices_adv_single": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_choices_adv_area": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_display_adv_minimum": "3",
+        "adv_display_adv_exact": "*",
+        "adv_display_adv_priority": "5",
+        "adv_display_adv_scarce": "0",
+        "adv_display_adv_reserve": "0",
+        "adv_display_adv_area_count": "3",
+        "adv_display_adv_mana_reserve": "0",
+        "adv_display_adv_ag_reserve": "0",
+        "adv_display_adv_mana_threshold": "0",
+        "adv_display_adv_stop": "0",
+        "adv_display_adv_luck": "Required",
+        "adv_display_adv_excellent": "Any",
+        "adv_display_adv_ancient": "Any",
+        "adv_display_adv_page": "Loot rules",
+        "adv_display_adv_target_profile": "Farming",
+        "adv_display_adv_type": "Grand Soul Armor [8,18]",
+        "adv_display_adv_slot": "Any",
+        "adv_display_adv_rule_index": "-",
+        "adv_display_adv_single": "1 > 2 > 3",
+        "adv_display_adv_area": "1 > 2 > 3",
+        "adv_label_profiles_help": "Three profiles belong to this server, account and character. Save updates the current profile. Save edits and switch saves before changing profiles; stop the helper first. Initialization resets the current settings; Save keeps the reset.",
+        "adv_label_switch_to": "Switch to profile"
+      }
+    },
+    "combat": {
+      "mu_helper_config": {
+        "active_tab": 3,
+        "text_px": 12,
+        "labels": {
+          "title": "MU Helper",
+          "tab_hunting": "Hunting",
+          "tab_obtaining": "Obtaining",
+          "tab_other": "Other",
+          "init": "Initialization",
+          "save": "Save",
+          "close_tip": "Close"
+        },
+        "features": {},
+        "checks": {},
+        "slots": {},
+        "extra_items": [],
+        "adv_page": 2,
+        "adv_name": "Farming",
+        "adv_profiles": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_slots": [
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 2, "text": "Helm"},
+          {"id": 3, "text": "Armor"},
+          {"id": 4, "text": "Pants"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 6, "text": "Boots"},
+          {"id": 7, "text": "Wings"},
+          {"id": 8, "text": "Pet"},
+          {"id": 9, "text": "Pendant"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_target_profile": 0,
+        "adv_status": "Offline layout preview",
+        "adv_search": "Grand Soul",
+        "adv_items": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_rules": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_rule_index": -1,
+        "adv_type": 4114,
+        "adv_minimum": 3,
+        "adv_exact": -1,
+        "adv_luck": 1,
+        "adv_excellent": -1,
+        "adv_ancient": -1,
+        "adv_slot": -1,
+        "adv_priority": 5,
+        "adv_exclude": 0,
+        "adv_family": 0,
+        "adv_restrict": 0,
+        "adv_reserve": 0,
+        "adv_scarce": 0,
+        "adv_smart": 0,
+        "adv_orders": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_single": 0,
+        "adv_area": 0,
+        "adv_area_count": 3,
+        "adv_mana_reserve": 0,
+        "adv_ag_reserve": 0,
+        "adv_mana_potion": 0,
+        "adv_mana_threshold": 0,
+        "adv_stop": 0,
+        "adv_statistics": "3600 s / XP 125000 / ML XP 0\n125000 XP/h\n350 / 0\n75 / 12 / 90\n14 / 2",
+        "adv_label_title": "Advanced helper",
+        "adv_label_profiles": "Profiles",
+        "adv_label_loot": "Loot rules",
+        "adv_label_combat": "Combat and safety",
+        "adv_label_stats": "Session statistics",
+        "adv_label_name": "Profile name (1-48 UTF-8 bytes)",
+        "adv_label_switch": "Save edits and switch",
+        "adv_label_search": "Search items (up to 200 matches)",
+        "adv_label_family": "Match the selected item family",
+        "adv_label_minimum": "Minimum upgrade level",
+        "adv_label_exact": "Exact upgrade level (* means any)",
+        "adv_label_luck": "Luck",
+        "adv_label_excellent": "Excellent",
+        "adv_label_ancient": "Ancient",
+        "adv_label_exclude": "Exclude this match",
+        "adv_label_priority": "Pickup priority (higher wins)",
+        "adv_label_restrict": "Pick only matching inclusion rules",
+        "adv_label_reserve": "Reserve empty inventory cells",
+        "adv_label_scarce": "Priority allowed to use reserved cells",
+        "adv_label_smart": "Use skill priority instead of rotation",
+        "adv_label_single": "Attack slot order against one monster",
+        "adv_label_area": "Attack slot order against groups",
+        "adv_label_count": "Nearby monsters for group priority",
+        "adv_label_mana": "Mana reserve after casting (%)",
+        "adv_label_ag": "AG reserve after casting (%)",
+        "adv_label_potion": "Use mana potions automatically",
+        "adv_label_threshold": "Use mana potion at or below (%)",
+        "adv_label_stop": "Stop helper below health % (0 disables)",
+        "adv_label_stats_help": "Active seconds; normal/master EXP awards; normal EXP/hour; own kill awards/deaths; confirmed Zen/equipment/other pickups; potion requests/recovery events. Stopping or disconnecting pauses time. Potion requests are not confirmed uses.",
+        "adv_label_help": "Every condition in a rule must match. Exclusions override all inclusions. Higher priorities are collected first. Save commits the current profile. To require +3 AND Luck choose minimum 3 and Luck Required. Use exact 3 if higher upgrades should be refused. Select each Grand Soul piece by its real name.",
+        "adv_label_any": "Any",
+        "adv_label_yes": "Required",
+        "adv_label_no": "Absent",
+        "adv_label_slot": "Equipment slot",
+        "adv_label_add": "Add rule",
+        "adv_label_remove": "Remove selected rule",
+        "adv_label_reset": "Reset session statistics",
+        "adv_open_dropdown": "",
+        "adv_choices_adv_minimum": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 8, "text": "8"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_exact": [
+          {"id": -1, "text": "*"},
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 7, "text": "7"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_priority": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_scarce": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 120, "text": "120"},
+          {"id": 240, "text": "240"}
+        ],
+        "adv_choices_adv_area_count": [
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 4, "text": "4"},
+          {"id": 11, "text": "11"},
+          {"id": 20, "text": "20"}
+        ],
+        "adv_choices_adv_mana_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_ag_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_mana_threshold": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_stop": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 25, "text": "25"},
+          {"id": 50, "text": "50"}
+        ],
+        "adv_choices_adv_luck": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_excellent": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_ancient": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_page": [
+          {"id": 0, "text": "Profiles"},
+          {"id": 1, "text": "Loot rules"},
+          {"id": 2, "text": "Combat and safety"},
+          {"id": 3, "text": "Session statistics"}
+        ],
+        "adv_choices_adv_target_profile": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_choices_adv_type": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_choices_adv_slot": [
+          {"id": -1, "text": "Any"},
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_choices_adv_rule_index": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_choices_adv_single": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_choices_adv_area": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_display_adv_minimum": "3",
+        "adv_display_adv_exact": "*",
+        "adv_display_adv_priority": "5",
+        "adv_display_adv_scarce": "0",
+        "adv_display_adv_reserve": "0",
+        "adv_display_adv_area_count": "3",
+        "adv_display_adv_mana_reserve": "0",
+        "adv_display_adv_ag_reserve": "0",
+        "adv_display_adv_mana_threshold": "0",
+        "adv_display_adv_stop": "0",
+        "adv_display_adv_luck": "Required",
+        "adv_display_adv_excellent": "Any",
+        "adv_display_adv_ancient": "Any",
+        "adv_display_adv_page": "Combat and safety",
+        "adv_display_adv_target_profile": "Farming",
+        "adv_display_adv_type": "Grand Soul Armor [8,18]",
+        "adv_display_adv_slot": "Any",
+        "adv_display_adv_rule_index": "-",
+        "adv_display_adv_single": "1 > 2 > 3",
+        "adv_display_adv_area": "1 > 2 > 3",
+        "adv_label_profiles_help": "Three profiles belong to this server, account and character. Save updates the current profile. Save edits and switch saves before changing profiles; stop the helper first. Initialization resets the current settings; Save keeps the reset.",
+        "adv_label_switch_to": "Switch to profile"
+      }
+    },
+    "statistics": {
+      "mu_helper_config": {
+        "active_tab": 3,
+        "text_px": 12,
+        "labels": {
+          "title": "MU Helper",
+          "tab_hunting": "Hunting",
+          "tab_obtaining": "Obtaining",
+          "tab_other": "Other",
+          "init": "Initialization",
+          "save": "Save",
+          "close_tip": "Close"
+        },
+        "features": {},
+        "checks": {},
+        "slots": {},
+        "extra_items": [],
+        "adv_page": 3,
+        "adv_name": "Farming",
+        "adv_profiles": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_slots": [
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 2, "text": "Helm"},
+          {"id": 3, "text": "Armor"},
+          {"id": 4, "text": "Pants"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 6, "text": "Boots"},
+          {"id": 7, "text": "Wings"},
+          {"id": 8, "text": "Pet"},
+          {"id": 9, "text": "Pendant"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_target_profile": 0,
+        "adv_status": "Offline layout preview",
+        "adv_search": "Grand Soul",
+        "adv_items": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_rules": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_rule_index": -1,
+        "adv_type": 4114,
+        "adv_minimum": 3,
+        "adv_exact": -1,
+        "adv_luck": 1,
+        "adv_excellent": -1,
+        "adv_ancient": -1,
+        "adv_slot": -1,
+        "adv_priority": 5,
+        "adv_exclude": 0,
+        "adv_family": 0,
+        "adv_restrict": 0,
+        "adv_reserve": 0,
+        "adv_scarce": 0,
+        "adv_smart": 0,
+        "adv_orders": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_single": 0,
+        "adv_area": 0,
+        "adv_area_count": 3,
+        "adv_mana_reserve": 0,
+        "adv_ag_reserve": 0,
+        "adv_mana_potion": 0,
+        "adv_mana_threshold": 0,
+        "adv_stop": 0,
+        "adv_statistics": "3600 s / XP 125000 / ML XP 0\n125000 XP/h\n350 / 0\n75 / 12 / 90\n14 / 2",
+        "adv_label_title": "Advanced helper",
+        "adv_label_profiles": "Profiles",
+        "adv_label_loot": "Loot rules",
+        "adv_label_combat": "Combat and safety",
+        "adv_label_stats": "Session statistics",
+        "adv_label_name": "Profile name (1-48 UTF-8 bytes)",
+        "adv_label_switch": "Save edits and switch",
+        "adv_label_search": "Search items (up to 200 matches)",
+        "adv_label_family": "Match the selected item family",
+        "adv_label_minimum": "Minimum upgrade level",
+        "adv_label_exact": "Exact upgrade level (* means any)",
+        "adv_label_luck": "Luck",
+        "adv_label_excellent": "Excellent",
+        "adv_label_ancient": "Ancient",
+        "adv_label_exclude": "Exclude this match",
+        "adv_label_priority": "Pickup priority (higher wins)",
+        "adv_label_restrict": "Pick only matching inclusion rules",
+        "adv_label_reserve": "Reserve empty inventory cells",
+        "adv_label_scarce": "Priority allowed to use reserved cells",
+        "adv_label_smart": "Use skill priority instead of rotation",
+        "adv_label_single": "Attack slot order against one monster",
+        "adv_label_area": "Attack slot order against groups",
+        "adv_label_count": "Nearby monsters for group priority",
+        "adv_label_mana": "Mana reserve after casting (%)",
+        "adv_label_ag": "AG reserve after casting (%)",
+        "adv_label_potion": "Use mana potions automatically",
+        "adv_label_threshold": "Use mana potion at or below (%)",
+        "adv_label_stop": "Stop helper below health % (0 disables)",
+        "adv_label_stats_help": "Active seconds; normal/master EXP awards; normal EXP/hour; own kill awards/deaths; confirmed Zen/equipment/other pickups; potion requests/recovery events. Stopping or disconnecting pauses time. Potion requests are not confirmed uses.",
+        "adv_label_help": "Every condition in a rule must match. Exclusions override all inclusions. Higher priorities are collected first. Save commits the current profile. To require +3 AND Luck choose minimum 3 and Luck Required. Use exact 3 if higher upgrades should be refused. Select each Grand Soul piece by its real name.",
+        "adv_label_any": "Any",
+        "adv_label_yes": "Required",
+        "adv_label_no": "Absent",
+        "adv_label_slot": "Equipment slot",
+        "adv_label_add": "Add rule",
+        "adv_label_remove": "Remove selected rule",
+        "adv_label_reset": "Reset session statistics",
+        "adv_open_dropdown": "",
+        "adv_choices_adv_minimum": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 8, "text": "8"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_exact": [
+          {"id": -1, "text": "*"},
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 7, "text": "7"},
+          {"id": 15, "text": "15"}
+        ],
+        "adv_choices_adv_priority": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_scarce": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 5, "text": "5"},
+          {"id": 9, "text": "9"}
+        ],
+        "adv_choices_adv_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 120, "text": "120"},
+          {"id": 240, "text": "240"}
+        ],
+        "adv_choices_adv_area_count": [
+          {"id": 2, "text": "2"},
+          {"id": 3, "text": "3"},
+          {"id": 4, "text": "4"},
+          {"id": 11, "text": "11"},
+          {"id": 20, "text": "20"}
+        ],
+        "adv_choices_adv_mana_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_ag_reserve": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_mana_threshold": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 50, "text": "50"},
+          {"id": 100, "text": "100"}
+        ],
+        "adv_choices_adv_stop": [
+          {"id": 0, "text": "0"},
+          {"id": 1, "text": "1"},
+          {"id": 2, "text": "2"},
+          {"id": 25, "text": "25"},
+          {"id": 50, "text": "50"}
+        ],
+        "adv_choices_adv_luck": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_excellent": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_ancient": [
+          {"id": -1, "text": "Any"},
+          {"id": 1, "text": "Required"},
+          {"id": 0, "text": "Absent"}
+        ],
+        "adv_choices_adv_page": [
+          {"id": 0, "text": "Profiles"},
+          {"id": 1, "text": "Loot rules"},
+          {"id": 2, "text": "Combat and safety"},
+          {"id": 3, "text": "Session statistics"}
+        ],
+        "adv_choices_adv_target_profile": [
+          {"id": 0, "text": "Farming"},
+          {"id": 1, "text": "Bossing"},
+          {"id": 2, "text": "Support"}
+        ],
+        "adv_choices_adv_type": [
+          {"id": -1, "text": "Any item"},
+          {"id": 4114, "text": "Grand Soul Armor [8,18]"},
+          {"id": 2569, "text": "Dragon Soul Staff [5,9]"}
+        ],
+        "adv_choices_adv_slot": [
+          {"id": -1, "text": "Any"},
+          {"id": 0, "text": "Main hand"},
+          {"id": 1, "text": "Off hand"},
+          {"id": 5, "text": "Gloves"},
+          {"id": 10, "text": "Ring"}
+        ],
+        "adv_choices_adv_rule_index": [
+          {"id": 0, "text": "Include Grand Soul Armor +3 >= / 5"}
+        ],
+        "adv_choices_adv_single": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_choices_adv_area": [
+          {"id": 0, "text": "1 > 2 > 3"},
+          {"id": 1, "text": "1 > 3 > 2"},
+          {"id": 2, "text": "2 > 1 > 3"},
+          {"id": 3, "text": "2 > 3 > 1"},
+          {"id": 4, "text": "3 > 1 > 2"},
+          {"id": 5, "text": "3 > 2 > 1"}
+        ],
+        "adv_display_adv_minimum": "3",
+        "adv_display_adv_exact": "*",
+        "adv_display_adv_priority": "5",
+        "adv_display_adv_scarce": "0",
+        "adv_display_adv_reserve": "0",
+        "adv_display_adv_area_count": "3",
+        "adv_display_adv_mana_reserve": "0",
+        "adv_display_adv_ag_reserve": "0",
+        "adv_display_adv_mana_threshold": "0",
+        "adv_display_adv_stop": "0",
+        "adv_display_adv_luck": "Required",
+        "adv_display_adv_excellent": "Any",
+        "adv_display_adv_ancient": "Any",
+        "adv_display_adv_page": "Session statistics",
+        "adv_display_adv_target_profile": "Farming",
+        "adv_display_adv_type": "Grand Soul Armor [8,18]",
+        "adv_display_adv_slot": "Any",
+        "adv_display_adv_rule_index": "-",
+        "adv_display_adv_single": "1 > 2 > 3",
+        "adv_display_adv_area": "1 > 2 > 3",
+        "adv_label_profiles_help": "Three profiles belong to this server, account and character. Save updates the current profile. Save edits and switch saves before changing profiles; stop the helper first. Initialization resets the current settings; Save keeps the reset.",
+        "adv_label_switch_to": "Switch to profile"
+      }
+    }
+  }
+}

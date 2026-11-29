@@ -174,7 +174,7 @@ float CMuHelperConfigWindow::GetKeyEventOrder()
 
 void CMuHelperConfigWindow::SelectTab(int tab)
 {
-    if (tab < 0 || tab > 2 || tab == m_iCurrentOpenTab)
+    if (tab < 0 || tab > 3 || tab == m_iCurrentOpenTab)
         return;
 
     // A field on the tab being left would stay focused while hidden.
@@ -278,8 +278,8 @@ void CMuHelperConfigWindow::OnButton(const Rml::String& key)
     }
     else if (key == "save")
     {
-        SaveConfig();
-        g_pNewUISystem->Hide(INTERFACE_MUHELPER);
+        if (SaveConfig())
+            g_pNewUISystem->Hide(INTERFACE_MUHELPER);
     }
     else if (key == "init") InitConfig();
     else if (key == "close") g_pNewUISystem->Hide(INTERFACE_MUHELPER);
@@ -392,7 +392,7 @@ void CMuHelperConfigWindow::RemoveExtraItem()
 
 void CMuHelperConfigWindow::LoadSavedConfig(const ConfigData& config)
 {
-    UI::MuHelper::StagedConfig() = config;
+    UI::MuHelper::StagedConfig() = m_advanced.Load(config);
     ApplyConfig();
 }
 
@@ -400,6 +400,7 @@ void CMuHelperConfigWindow::ApplyConfig()
 {
     const ConfigData& c = UI::MuHelper::StagedConfig();
 
+    m_advanced.Stage(c);
     g_MuHelper.Load(c);
 
     if (g_pMuHelperDetail)
@@ -427,6 +428,7 @@ void CMuHelperConfigWindow::Reset()
     ConfigData& c = UI::MuHelper::StagedConfig();
 
     c.iHuntingRange = 6;
+    c.advanced = {};
 
     c.iMaxSecondsAway = 10;
     c.bLongRangeCounterAttack = false;
@@ -478,7 +480,7 @@ void CMuHelperConfigWindow::InitConfig()
         g_pMuHelperDetail->InitConfig();
 }
 
-void CMuHelperConfigWindow::SaveConfig()
+bool CMuHelperConfigWindow::SaveConfig()
 {
     ConfigData& c = UI::MuHelper::StagedConfig();
     const MuHelperConfigRmlModel& model = m_RmlView.GetModel();
@@ -499,11 +501,25 @@ void CMuHelperConfigWindow::SaveConfig()
         c.aiBuff[i] = m_aiSelectedSkills[3 + i] > 0 ? m_aiSelectedSkills[3 + i] : 0;
     }
 
+    if (!m_advanced.Save(c))
+    {
+        SelectTab(3);
+        return false;
+    }
     g_MuHelper.Save(c);
+    return true;
 }
 
 void CMuHelperConfigWindow::BindRmlModel(Rml::DataModelConstructor& c, MuHelperConfigRmlModel& model)
 {
+    m_advanced.Bind(
+        c, [this] { return SaveConfig(); },
+        [this](const ConfigData& config)
+        {
+            UI::MuHelper::StagedConfig() = config;
+            ApplyConfig();
+            g_MuHelper.Save(config);
+        });
     c.Bind("text_px", &model.textPx);
 
     c.Bind("active_tab", &model.activeTab);
@@ -767,6 +783,8 @@ void CMuHelperConfigWindow::SyncRmlModel()
     if (!IsVisible())
         return;
 
+    if (m_iCurrentOpenTab == 3)
+        m_advanced.Update();
     UI::RmlBridge::SyncNativeTextSize(m_RmlView.Binder());
 
     MuHelperConfigRmlModel& model = m_RmlView.GetModel();

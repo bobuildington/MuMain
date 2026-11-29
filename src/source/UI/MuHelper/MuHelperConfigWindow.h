@@ -2,6 +2,7 @@
 
 #include "UI/Core/WindowObject.h"
 #include "UI/MuHelper/MuHelperShared.h"
+#include "UI/MuHelper/HelperAdvancedControls.h"
 #include "UI/RmlBridge/RmlThemedView.h"
 
 #include <RmlUi/Core/Types.h>
@@ -142,7 +143,8 @@ namespace mu::ui::window
     private:
         void ApplyConfig();
         void InitConfig();
-        void SaveConfig();
+        bool SaveConfig();
+        UI::MuHelper::HelperAdvancedControls m_advanced;
 
         void OnToggle(const Rml::String& key);
         void OnButton(const Rml::String& key);

@@ -135,6 +135,189 @@
 
 		<div id="btn_exit" data-event-click="muhelper_button('close')" data-attr-data-hint="labels.close_tip"></div>
 		<div id="frame_corner_close" data-event-click="muhelper_button('close')"></div>
+
+			<div id="helper_open_advanced" class="btn helper-open-advanced" data-class-hidden="active_tab != 2" data-event-click="muhelper_tab(3)">{{adv_label_title}}</div>
+			<div id="helper_advanced" class="helper-advanced scroll-pane" data-class-hidden="active_tab != 3">
+				<div class="helper-dropdown">
+					<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_page')">{{adv_display_adv_page}} ▾</div>
+					<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_page'">
+						<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_page" data-class-selected="choice.id == adv_page" data-event-click="advanced_choose('adv_page', choice.id)">{{choice.text}}</div>
+					</div>
+				</div>
+				<div class="helper-status">{{adv_status}}</div>
+				<div data-class-hidden="adv_page != 0">
+					<label>{{adv_label_name}}<input class="text-field" type="text" maxlength="48" data-value="adv_name" />
+					</label>
+					<div class="helper-dropdown">
+						<span>{{adv_label_switch_to}}</span>
+						<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_target_profile')">{{adv_display_adv_target_profile}} ▾</div>
+						<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_target_profile'">
+							<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_target_profile" data-class-selected="choice.id == adv_target_profile" data-event-click="advanced_choose('adv_target_profile', choice.id)">{{choice.text}}</div>
+						</div>
+					</div>
+					<div class="btn" data-event-click="advanced_switch(adv_target_profile)">{{adv_label_switch}}</div>
+					<p>{{adv_label_profiles_help}}</p>
+				</div>
+				<div data-class-hidden="adv_page != 1">
+					<label>{{adv_label_search}}<input class="text-field" type="text" data-value="adv_search" />
+					</label>
+					<div class="helper-dropdown">
+						<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_type')">{{adv_display_adv_type}} ▾</div>
+						<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_type'">
+							<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_type" data-class-selected="choice.id == adv_type" data-event-click="advanced_choose('adv_type', choice.id)">{{choice.text}}</div>
+						</div>
+					</div>
+					<div class="helper-toggle" data-event-click="advanced_toggle('family')">
+						<span class="helper-toggle-box" data-class-checked="adv_family" />
+						<span>{{adv_label_family}}</span>
+					</div>
+					<label>{{adv_label_minimum}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_minimum')">{{adv_display_adv_minimum}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_minimum'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_minimum" data-class-selected="choice.id == adv_minimum" data-event-click="advanced_choose('adv_minimum', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_exact}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_exact')">{{adv_display_adv_exact}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_exact'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_exact" data-class-selected="choice.id == adv_exact" data-event-click="advanced_choose('adv_exact', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_luck}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_luck')">{{adv_display_adv_luck}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_luck'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_luck" data-class-selected="choice.id == adv_luck" data-event-click="advanced_choose('adv_luck', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_excellent}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_excellent')">{{adv_display_adv_excellent}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_excellent'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_excellent" data-class-selected="choice.id == adv_excellent" data-event-click="advanced_choose('adv_excellent', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_ancient}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_ancient')">{{adv_display_adv_ancient}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_ancient'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_ancient" data-class-selected="choice.id == adv_ancient" data-event-click="advanced_choose('adv_ancient', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_slot}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_slot')">{{adv_display_adv_slot}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_slot'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_slot" data-class-selected="choice.id == adv_slot" data-event-click="advanced_choose('adv_slot', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<div class="helper-toggle" data-event-click="advanced_toggle('exclude')">
+						<span class="helper-toggle-box" data-class-checked="adv_exclude" />
+						<span>{{adv_label_exclude}}</span>
+					</div>
+					<label>{{adv_label_priority}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_priority')">{{adv_display_adv_priority}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_priority'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_priority" data-class-selected="choice.id == adv_priority" data-event-click="advanced_choose('adv_priority', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<div class="btn" data-event-click="advanced_add">{{adv_label_add}}</div>
+					<div class="helper-dropdown">
+						<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_rule_index')">{{adv_display_adv_rule_index}} ▾</div>
+						<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_rule_index'">
+							<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_rule_index" data-class-selected="choice.id == adv_rule_index" data-event-click="advanced_choose('adv_rule_index', choice.id)">{{choice.text}}</div>
+						</div>
+					</div>
+					<div class="btn" data-event-click="advanced_remove">{{adv_label_remove}}</div>
+					<div class="helper-toggle" data-event-click="advanced_toggle('restrict')">
+						<span class="helper-toggle-box" data-class-checked="adv_restrict" />
+						<span>{{adv_label_restrict}}</span>
+					</div>
+					<label>{{adv_label_reserve}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_reserve')">{{adv_display_adv_reserve}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_reserve'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_reserve" data-class-selected="choice.id == adv_reserve" data-event-click="advanced_choose('adv_reserve', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_scarce}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_scarce')">{{adv_display_adv_scarce}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_scarce'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_scarce" data-class-selected="choice.id == adv_scarce" data-event-click="advanced_choose('adv_scarce', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<p>{{adv_label_help}}</p>
+				</div>
+				<div data-class-hidden="adv_page != 2">
+					<div class="helper-toggle" data-event-click="advanced_toggle('smart')">
+						<span class="helper-toggle-box" data-class-checked="adv_smart" />
+						<span>{{adv_label_smart}}</span>
+					</div>
+					<label>{{adv_label_single}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_single')">{{adv_display_adv_single}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_single'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_single" data-class-selected="choice.id == adv_single" data-event-click="advanced_choose('adv_single', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_area}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_area')">{{adv_display_adv_area}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_area'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_area" data-class-selected="choice.id == adv_area" data-event-click="advanced_choose('adv_area', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_count}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_area_count')">{{adv_display_adv_area_count}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_area_count'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_area_count" data-class-selected="choice.id == adv_area_count" data-event-click="advanced_choose('adv_area_count', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_mana}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_mana_reserve')">{{adv_display_adv_mana_reserve}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_mana_reserve'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_mana_reserve" data-class-selected="choice.id == adv_mana_reserve" data-event-click="advanced_choose('adv_mana_reserve', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_ag}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_ag_reserve')">{{adv_display_adv_ag_reserve}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_ag_reserve'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_ag_reserve" data-class-selected="choice.id == adv_ag_reserve" data-event-click="advanced_choose('adv_ag_reserve', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<div class="helper-toggle" data-event-click="advanced_toggle('mana')">
+						<span class="helper-toggle-box" data-class-checked="adv_mana_potion" />
+						<span>{{adv_label_potion}}</span>
+					</div>
+					<label>{{adv_label_threshold}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_mana_threshold')">{{adv_display_adv_mana_threshold}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_mana_threshold'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_mana_threshold" data-class-selected="choice.id == adv_mana_threshold" data-event-click="advanced_choose('adv_mana_threshold', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+					<label>{{adv_label_stop}}<div class="helper-dropdown">
+							<div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_stop')">{{adv_display_adv_stop}} ▾</div>
+							<div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_stop'">
+								<div class="helper-dropdown-option" data-for="choice : adv_choices_adv_stop" data-class-selected="choice.id == adv_stop" data-event-click="advanced_choose('adv_stop', choice.id)">{{choice.text}}</div>
+							</div>
+						</div>
+					</label>
+				</div>
+				<div data-class-hidden="adv_page != 3">
+					<p>{{adv_label_stats_help}}</p>
+					<div class="helper-statistics">{{adv_statistics}}</div>
+					<div class="btn" data-event-click="advanced_reset_stats">{{adv_label_reset}}</div>
+				</div>
+			</div>
+
 	</div>
 </body>
 </rml>
