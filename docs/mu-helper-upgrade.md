@@ -55,18 +55,19 @@ multiplied by 3,600, with a one-second startup floor. Totals/rates saturate safe
 The UI refreshes these two fields at most once a second; no combat decisions or
 extra network requests are involved.
 
-## Local batch awaiting build approval
+## Startup and buff corrections
 
-The owner has requested no new client build or CI run yet. The local source now
-also preserves the helper's validated self/party buff aim through nested skill
+The next Windows build also preserves the helper's validated self/party buff aim
+through nested skill
 target checks, so an unrelated mouse selection cannot turn a self buff into a
 walk. Manual targeting and valid ally approach behavior stay unchanged.
 
 The local renderer defers optional HDR scene pipelines until post-processing
 actually requests them, at a frame boundary. Classic skips this extra pipeline
 pass; ordinary scene initialization remains. The change has not been timed on the
-owner's GPU or installed. Standalone policy/scope checks pass, while full client
-compilation and live gameplay verification await the owner's build approval.
+owner's GPU or installed. Standalone policy/scope checks pass. The owner has
+approved one Windows-only build after local review; full client and live gameplay
+verification remain pending its results.
 
 ## UI
 
@@ -86,7 +87,7 @@ hooks only record awards and helper start/stop times.
 It does not claim the independent graphics symptom is fixed.
 
 Current local checks:
-- Eleven pure loot/profile/rate cases, 489 assertions pass. Tests cover all six Grand Soul
+- Eleven pure loot/profile/rate cases, 492 assertions pass. Tests cover all six Grand Soul
   identities over levels 0..15 with/without Luck, ordinary-pickup bypass protection,
   exclusions, profile ownership/corruption and version-1 migration/version-2 writes.
 - A local headless probe using pinned RmlUi/FreeType, actual fonts, markup, scaling

@@ -264,3 +264,26 @@ math(EXPR skinned_length "${skinned_pipeline_end} - ${skinned_start}")
 string(SUBSTRING "${renderer_source}" ${skinned_start} ${skinned_length} skinned_source)
 require_source("${skinned_source}" "if[ \t\r\n]*\\(!pipeline\\)[ \t\r\n]*\\{[ \t\r\n]*return false;"
     "RenderSkinnedTriangles must reject missing required pipelines")
+
+# Optional HDR work must be gated and performed before a frame records GPU commands.
+string(FIND "${renderer_source}" "[[nodiscard]] static bool CreatePipelinesForSampleCount()" sample_build_start)
+string(FIND "${renderer_source}" "static void EnsureOptionalScenePipelines()" optional_build_start)
+string(FIND "${renderer_source}" "static void CreateHdrScenePipelines()" hdr_build_start)
+if(sample_build_start EQUAL -1 OR optional_build_start LESS sample_build_start OR hdr_build_start LESS optional_build_start)
+    message(FATAL_ERROR "optional HDR pipeline lifecycle functions are missing")
+endif()
+math(EXPR sample_build_length "${optional_build_start} - ${sample_build_start}")
+string(SUBSTRING "${renderer_source}" ${sample_build_start} ${sample_build_length} sample_build_source)
+reject_source("${sample_build_source}" "CreateHdrScenePipelines[ \t\r\n]*\\("
+    "ordinary pipeline creation must not eagerly build optional HDR pipelines")
+math(EXPR optional_build_length "${hdr_build_start} - ${optional_build_start}")
+string(SUBSTRING "${renderer_source}" ${optional_build_start} ${optional_build_length} optional_build_source)
+require_source("${optional_build_source}"
+    "s_hdrSceneBuild\\.Ensure\\(s_postProcessingEnabled[ \t\r\n]*&&[ \t\r\n]*s_postProcessing\\.IsAvailable\\(\\)"
+    "HDR preparation must use the once-per-generation gate only when post-processing is requested and available")
+require_source("${renderer_source}"
+    "ApplyPendingSampleCount\\(\\);[ \t\r\n]*EnsureOptionalScenePipelines\\(\\);[ \t\r\n]*s_cmdBuf = SDL_AcquireGPUCommandBuffer"
+    "optional pipelines must prepare between sample-count changes and frame command acquisition")
+require_source("${renderer_source}"
+    "static void DestroyPipelines\\(\\)[ \t\r\n]*\\{[ \t\r\n]*s_hdrSceneBuild\\.Reset\\(\\);"
+    "pipeline teardown must reset optional preparation for the next generation")
