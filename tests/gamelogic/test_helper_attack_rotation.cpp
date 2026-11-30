@@ -24,6 +24,7 @@
 #include <array>
 #include <cstring>
 #include <limits>
+#include <span>
 
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
 #include <winsock2.h>
@@ -393,20 +394,49 @@ struct AcceptedCastFixture : SkillFixture
         g_pOption->SetAutoAttack(false);
     }
 
-    std::vector<BYTE> ExpectSkillPacket(BYTE code, ActionSkillType skill, std::size_t size)
+    static void CheckSkillPacket(std::span<const BYTE> bytes, BYTE code, ActionSkillType skill, std::size_t size)
     {
         // Packet package 0.11.0: unencrypted connection preserves C3, opcode at 2, big-endian skill at 3.
         constexpr BYTE SkillHeader = 0xC3;
         constexpr std::size_t CodeOffset = 2;
         constexpr std::size_t SkillOffset = 3;
-        const auto bytes = peer.Collect();
         REQUIRE(bytes.size() == size);
         REQUIRE(size >= SkillOffset + sizeof(WORD));
         CHECK(bytes[0] == SkillHeader);
         CHECK(bytes[1] == size);
         CHECK(bytes[CodeOffset] == code);
         CHECK(((static_cast<WORD>(bytes[SkillOffset]) << 8) | bytes[SkillOffset + 1]) == skill);
+    }
+
+    std::vector<BYTE> ExpectSkillPacket(BYTE code, ActionSkillType skill, std::size_t size)
+    {
+        const auto bytes = peer.Collect();
+        CheckSkillPacket(bytes, code, skill, size);
         return bytes;
+    }
+
+    void ExpectStationaryBuffPacket(ActionSkillType skill)
+    {
+        // UseSkillRagefighter calls LetHeroStop first: C1 D4 with the current tile and zero steps,
+        // then the C3 19 targeted buff. A stop is not a walk towards the selected character.
+        constexpr BYTE WalkHeader = 0xC1;
+        constexpr BYTE WalkCode = 0xD4;
+        constexpr BYTE StepCountMask = 0x0F;
+        constexpr BYTE TargetedSkillCode = 0x19;
+        constexpr std::size_t StopLength = 6;
+        constexpr std::size_t SkillLength = 7;
+        constexpr std::size_t TargetKeyOffset = 5;
+        const auto bytes = peer.Collect();
+        REQUIRE(bytes.size() == StopLength + SkillLength);
+        CHECK(bytes[0] == WalkHeader);
+        CHECK(bytes[1] == StopLength);
+        CHECK(bytes[2] == WalkCode);
+        CHECK(bytes[3] == Hero->PositionX);
+        CHECK(bytes[4] == Hero->PositionY);
+        CHECK((bytes[5] & StepCountMask) == 0);
+        const auto cast = std::span<const BYTE>(bytes).subspan(StopLength);
+        CheckSkillPacket(cast, TargetedSkillCode, skill, SkillLength);
+        CHECK(((static_cast<WORD>(cast[TargetKeyOffset]) << 8) | cast[TargetKeyOffset + 1]) == Hero->Key);
     }
 };
 #endif
@@ -589,8 +619,6 @@ TEST_CASE("Unsupported Knight dispatch cannot complete a cast [helper_execution]
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
 TEST_CASE("Rage Fighter self and party buffs emit their cast packet without a mouse walk [helper_accepted_transport]")
 {
-    constexpr BYTE TargetedSkillCode = 0x19;
-    constexpr std::size_t TargetedSkillLength = 7;
     constexpr int CursorDistance = 12;
     for (const auto skill :
          {AT_SKILL_ATT_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES_STR, AT_SKILL_DEF_UP_OURFORCES,
@@ -617,7 +645,7 @@ TEST_CASE("Rage Fighter self and party buffs emit their cast packet without a mo
             CHECK(TargetX == MovementStartTile);
             CHECK(TargetY == MovementStartTile);
             CHECK(SelectedCharacter == 0);
-            fixture.ExpectSkillPacket(TargetedSkillCode, skill, TargetedSkillLength);
+            fixture.ExpectStationaryBuffPacket(skill);
         }
     }
 }

@@ -91,6 +91,7 @@ private:
     int ComputeDistanceFromTarget(CHARACTER* pTarget);
     int ComputeDistanceBetween(POINT posA, POINT posB);
     int ObtainItem();
+    bool EnsureItemToObtain();
     int SelectItemToObtain();
     bool ShouldObtainItem(int iItemId, std::chrono::steady_clock::time_point now);
     ActionSkillType GetHealingSkill();

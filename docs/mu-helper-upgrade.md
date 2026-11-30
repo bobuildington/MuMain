@@ -69,6 +69,14 @@ owner's GPU or installed. Standalone policy/scope checks pass. The owner has
 approved one Windows-only build after local review; full client and live gameplay
 verification remain pending its results.
 
+The helper rechecks a chosen drop against the current pickup rules before each
+pickup attempt, including while approaching it. A reused drop slot or changed
+rule cannot carry over the previous item's pickup permission. Disappeared drops
+are ignored. This does not change return-to-start, chasing or buff movement.
+Movement alone is not evidence of a pickup: verify whether an unwanted item
+actually appeared in the inventory. Ordinary Jewels/Excellent/Ancient categories
+still apply to items without a matching specific-item rule.
+
 ## UI
 
 The editor expands to a wider, flow-based surface while the three ordinary helper
@@ -78,6 +86,15 @@ rules scroll within bounded lists, and the whole editor scrolls when necessary.
 Back returns to the ordinary helper. Profile/rule saving stays explicit.
 
 ## Validation and current status
+
+Windows run 46457733011 compiled and linked successfully, then one of 3,420 test
+entries failed: the Rage Fighter buff regression expected only the cast packet.
+The normal cast also sends a six-byte zero-step stop at the current tile. The
+corrected regression checks that stop and the seven-byte self-targeted buff
+separately, still rejecting actual walking, wrong targets and extra bytes. Real
+native-AOT loopback captures confirmed all six buff variants twice. No production
+combat or renderer code changed for this test correction; the complete corrected
+Windows run and owner gameplay checks are still required.
 
 The previous revision 571cfaf0 passed all required Windows/Linux/macOS CI checks in
 run 46299442225, but owner testing found cluttered legacy UI and intermittent image
