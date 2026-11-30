@@ -44,6 +44,6 @@ std::uint64_t HelperExperienceRates::PerHour(bool master, Clock::time_point now)
     const auto seconds = std::max(1.0, m_seconds + active);
     const long double rate = (master ? m_master : m_normal) * SecondsPerHour / seconds;
     const auto maximum = std::numeric_limits<std::uint64_t>::max();
-    return rate >= maximum ? maximum : static_cast<std::uint64_t>(rate);
+    return rate >= static_cast<long double>(maximum) ? maximum : static_cast<std::uint64_t>(rate);
 }
 } // namespace MUHelper

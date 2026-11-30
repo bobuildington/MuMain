@@ -240,6 +240,9 @@ TEST_CASE("XP rates clamp startup time and saturate extreme awards [helper][rate
     rates.Award(std::numeric_limits<std::uint64_t>::max(), true);
     rates.Award(100, true);
     CHECK(rates.PerHour(true, start) == std::numeric_limits<std::uint64_t>::max());
+    CHECK(rates.PerHour(true, start + std::chrono::hours(1)) == std::numeric_limits<std::uint64_t>::max());
+    CHECK(rates.PerHour(true, start + std::chrono::hours(2)) > 0);
+    CHECK(rates.PerHour(true, start + std::chrono::hours(2)) < std::numeric_limits<std::uint64_t>::max());
     rates.Reset();
     CHECK(rates.PerHour(true, start) == 0);
 }
