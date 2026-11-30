@@ -262,6 +262,7 @@ void HelperAdvancedControls::Bind(Rml::DataModelConstructor& c, std::function<bo
     BindEvents(c);
     BindLabels(c);
     BindDropdowns(c);
+    BindDropdownEvents(c);
 }
 
 void HelperAdvancedControls::BindChoices(Rml::DataModelConstructor& c)
