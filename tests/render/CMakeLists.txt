@@ -5,6 +5,11 @@ mu_add_test(
     LINK_LIBS mu_test_bitmap_gpu_resources
 )
 
+mu_add_test(
+    NAME optional_pipeline_build_tests
+    SOURCES test_optional_pipeline_build.cpp
+)
+
 # A standalone executable permits CTest's real skip return code when not opted in.
 # The GPU regression still links the same production owner and SDL dependency as
 # bitmap_gpu_resources_tests; unlike doctest discovery it runs as one timed case.

@@ -55,6 +55,19 @@ multiplied by 3,600, with a one-second startup floor. Totals/rates saturate safe
 The UI refreshes these two fields at most once a second; no combat decisions or
 extra network requests are involved.
 
+## Local batch awaiting build approval
+
+The owner has requested no new client build or CI run yet. The local source now
+also preserves the helper's validated self/party buff aim through nested skill
+target checks, so an unrelated mouse selection cannot turn a self buff into a
+walk. Manual targeting and valid ally approach behavior stay unchanged.
+
+The local renderer defers optional HDR scene pipelines until post-processing
+actually requests them, at a frame boundary. Classic skips this extra pipeline
+pass; ordinary scene initialization remains. The change has not been timed on the
+owner's GPU or installed. Standalone policy/scope checks pass, while full client
+compilation and live gameplay verification await the owner's build approval.
+
 ## UI
 
 The editor expands to a wider, flow-based surface while the three ordinary helper

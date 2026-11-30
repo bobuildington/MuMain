@@ -37,6 +37,7 @@
 #include "GpuDevice.h"
 #include "GpuShaderFormats.h"
 #include "MuRenderer.h"
+#include "OptionalPipelineBuild.h"
 #include "QuadTopology.h"
 #include "RangeAllocator.h"
 #include "SdlGpuPixelFormat.h"
@@ -1137,6 +1138,7 @@ static bool s_singleSamplePass = false;
 // use them. Empty when the device cannot render the format at the frame's sample count.
 static constexpr SDL_GPUTextureFormat kHdrSceneFormat = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 static std::unordered_map<SDL_GPUGraphicsPipeline*, SDL_GPUGraphicsPipeline*> s_hdrScenePipelines;
+static Render::Renderer::OptionalPipelineBuild s_hdrSceneBuild;
 static bool s_hdrScenePass = false;
 // The colour format CreatePipelines builds for instead of the swapchain's (INVALID: the swapchain's).
 static SDL_GPUTextureFormat s_pipelineFormatOverride = SDL_GPU_TEXTUREFORMAT_INVALID;
@@ -2325,6 +2327,7 @@ public:
 
         // Between frames: no draw has recorded a pipeline of the old sample count yet.
         ApplyPendingSampleCount();
+        EnsureOptionalScenePipelines();
 
         s_cmdBuf = SDL_AcquireGPUCommandBuffer(s_device);
         if (!s_cmdBuf)
@@ -7191,6 +7194,7 @@ private:
 
     static void DestroyPipelines()
     {
+        s_hdrSceneBuild.Reset();
         DestroyHdrScenePipelines();
         DestroySingleSamplePipelines();
         s_pipelinesMultisampled = false;
@@ -7378,8 +7382,27 @@ private:
             CreatePostProcessingPipelines();
         }
         s_pipelinesMultisampled = s_sampleCount != Render::Antialiasing::OffSampleCount;
-        CreateHdrScenePipelines();
         return true;
+    }
+
+    // Classic does not use HDR. Prepare its extra format only when post-processing requests it,
+    // before acquiring a frame command buffer; failure keeps the existing LDR fallback.
+    static void EnsureOptionalScenePipelines()
+    {
+        (void)s_hdrSceneBuild.Ensure(s_postProcessingEnabled && s_postProcessing.IsAvailable(),
+                                     []
+                                     {
+                                         if (!LoadShaders())
+                                         {
+                                             mu::log::Get("render")->error(
+                                                 "SDL_gpu -- optional HDR shader loading failed; using LDR");
+                                             ReleaseShaders();
+                                             return false;
+                                         }
+                                         CreateHdrScenePipelines();
+                                         ReleaseShaders();
+                                         return !s_hdrScenePipelines.empty();
+                                     });
     }
 
     // The HDR scene's twins of every pipeline the scene and bloom-source passes replay, built for

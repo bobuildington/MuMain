@@ -33,6 +33,17 @@ stays fixed whatever the image size: a 4096 px image takes 16 bands of 256 rows.
 Smaller mip levels share a slot. Growing the slots would only cut the number of
 submissions; measure load times with the real asset pack before changing them.
 
+## Optional HDR startup work
+
+Classic does not prepare the extra HDR scene pipeline set. It is prepared at a
+frame boundary only when post-processing is enabled and available. Enabling it
+for the first time can therefore pause while the driver compiles that format;
+turning it off and on keeps the prepared set. Changing anti-aliasing or recreating
+the renderer invalidates it and permits one new preparation attempt. A failed
+optional attempt uses the existing LDR fallback instead of retrying every frame.
+The ordinary scene pipelines still need initialization. Startup timing must be
+measured on the actual GPU; this optimization does not promise instant startup.
+
 ## RmlUi multisampling
 
 RmlUi UI layers default to one sample (`RMLUI_SDL_GPU_NUM_MSAA_SAMPLES=1`)
