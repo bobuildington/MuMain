@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <limits>
 
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
 #include <winsock2.h>
@@ -586,6 +587,41 @@ TEST_CASE("Unsupported Knight dispatch cannot complete a cast [helper_execution]
 }
 
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
+TEST_CASE("Rage Fighter self and party buffs emit their cast packet without a mouse walk [helper_accepted_transport]")
+{
+    constexpr BYTE TargetedSkillCode = 0x19;
+    constexpr std::size_t TargetedSkillLength = 7;
+    constexpr int CursorDistance = 12;
+    for (const auto skill :
+         {AT_SKILL_ATT_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES_STR, AT_SKILL_DEF_UP_OURFORCES,
+          AT_SKILL_DEF_UP_OURFORCES_STR, AT_SKILL_DEF_UP_OURFORCES_MASTERY})
+    {
+        CAPTURE(skill);
+        AcceptedCastFixture fixture;
+        for (int refresh = 0; refresh < 2; ++refresh)
+        {
+            fixture.PrepareKnightCast(skill);
+            Hero->Class = CLASS_RAGEFIGHTER;
+            Hero->Object.CurrentAction = PLAYER_STOP_RAGEFIGHTER;
+            SkillAttribute[skill].Distance = 3;
+            SelectedCharacter = 0;
+            fixture.characters[0].Object.Position[0] = (MovementStartTile + CursorDistance) * TERRAIN_SCALE;
+            fixture.characters[0].Object.Position[1] = Hero->Object.Position[1];
+            constexpr DWORD MagicThrottleMs = 300;
+            g_dwLatestMagicTick = GetTickCount() - (MagicThrottleMs + 1);
+
+            const auto result = GameLogic::Automation::CastSkill(skill, false, Hero->Key, true, 6);
+
+            CHECK(result == SkillResult::Cast);
+            CHECK_FALSE(Hero->Movement);
+            CHECK(TargetX == MovementStartTile);
+            CHECK(TargetY == MovementStartTile);
+            CHECK(SelectedCharacter == 0);
+            fixture.ExpectSkillPacket(TargetedSkillCode, skill, TargetedSkillLength);
+        }
+    }
+}
+
 TEST_CASE("MG Inferno completes ExecuteSkill and emits its area packet [helper_accepted_transport]")
 {
     AcceptedCastFixture fixture;
@@ -880,6 +916,32 @@ TEST_CASE("Long execution animations retain their selected turn [helper_rotation
         }
         CHECK(fixture.Select() == Primary);
     }
+}
+
+TEST_CASE("Invalid ally positions are refused before changing the skill aim [helper_rotation]")
+{
+    SkillFixture fixture;
+    auto characters = std::make_unique<CHARACTER[]>(MAX_CHARACTERS_CLIENT);
+    auto* previous = CharactersClient;
+    CharactersClient = characters.get();
+    auto& target = characters[0];
+    target.Key = 123;
+    target.Object.Live = true;
+    target.PositionX = target.PositionY = MovementStartTile;
+    target.Object.Position[1] = MovementStartTile * TERRAIN_SCALE;
+    for (const float position : {-TERRAIN_SCALE, TERRAIN_SIZE * TERRAIN_SCALE, std::numeric_limits<float>::quiet_NaN(),
+                                 std::numeric_limits<float>::infinity()})
+    {
+        target.Object.Position[0] = position;
+        SelectedCharacter = -1;
+        TargetX = TargetY = MovementStartTile;
+        CHECK(GameLogic::Automation::CastSkill(Primary, true, target.Key, true, 6) == SkillResult::Blocked);
+        CHECK(SelectedCharacter == -1);
+        CHECK(TargetX == MovementStartTile);
+        CHECK(TargetY == MovementStartTile);
+        CHECK_FALSE(Hero->Movement);
+    }
+    CharactersClient = previous;
 }
 
 TEST_CASE("Ready skills that repeatedly produce no action yield a bounded turn [helper_rotation]")

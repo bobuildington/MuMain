@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "GameLogic/Combat/CombatTarget.h"
 #include "GameLogic/Combat/SkillAim.h"
+#include "GameLogic/Combat/ScopedSkillAim.h"
 
 // Includes mirror ZzzInterface.cpp, the unit this was extracted from.
 #include "Core/Platform/Imm.h"
@@ -73,6 +74,10 @@ void SetTargetTile(const CHARACTER* c)
 
 bool CheckTarget(CHARACTER* c, int skill, float distance)
 {
+    if (ScopedSkillAim::ApplyTo(*c, skill))
+    {
+        return true;
+    }
     if (SelectedCharacter >= 0 && SelectedCharacter < MAX_CHARACTERS_CLIENT)
     {
         VectorCopy(CharactersClient[SelectedCharacter].Object.Position, c->TargetPosition);
