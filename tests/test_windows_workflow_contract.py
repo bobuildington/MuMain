@@ -357,6 +357,9 @@ for platform, platform_job in (("windows", native_job), ("linux", linux_job), ("
     )
     timeout = "timeout-minutes: 120" if platform == "windows" else "timeout-minutes: 90"
     check(timeout in platform_job, f"{platform} must bound job duration: {timeout}")
+for platform, platform_job in (("linux", linux_job), ("macos", macos_job)):
+    check("&& github.repository == 'sven-n/MuMain'" in platform_job,
+          f"Forks must not start {platform} client builds")
 for required in ("name: CI Required", "if: always()",
                  "needs: [quality, build-windows, build-linux, build-macos, caches]",
                  "CI_JOB_RESULTS: ${{ toJSON(needs) }}", "python3 scripts/ci_build_plan.py check"):
@@ -388,6 +391,9 @@ if fork_ci_workflow:
               f"Fork CI's {fork_job} must build the editor")
     check("-DENABLE_EDITOR=OFF" not in fork_ci_workflow and "matrix." not in fork_ci_workflow,
           "Fork CI must not build the game without the editor, which ci.yml builds")
+    for fork_job in ("linux-editor", "macos-editor"):
+        check("if: github.repository == 'sven-n/MuMain'" in job(fork_ci_workflow, fork_job),
+              f"Forks must not start {fork_job}")
     fork_annotations = job(fork_ci_workflow, "annotations")
     for required in ("needs: [windows-editor, linux-editor, macos-editor]", "if: always()", "actions: read",
                      "checks: read", "python3 scripts/ci_job_annotations.py"):

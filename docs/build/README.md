@@ -291,6 +291,14 @@ app bundle). `config.ini`, `MuError.log` (and its rotations), the chat macros (`
 
 ## Hosted releases
 
+This fork builds only the Windows client. Linux/macOS client and editor builds
+are disabled for forks; upstream retains its existing platform checks. The small
+Quality Gates and result-check jobs still use Linux runners, without compiling a
+Linux client. Fork schedules request no native builds or releases. Manual CI can
+build a selected fork branch without publishing a release. Re-enable Actions only
+through GitHub's normal maintainer controls; if GitHub requires support review,
+leave builds paused until it is resolved.
+
 Feature branches target `main`. Every PR runs Quality Gates, which include the
 [static checks](reference-tests.md#static-checks-and-the-pre-push-hook); ready code
 PRs then run Windows x64, Linux x64 and macOS arm64 Release builds and tests. Draft PRs defer native builds until

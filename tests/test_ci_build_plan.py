@@ -39,9 +39,25 @@ class BuildPlanTests(unittest.TestCase):
 
     def test_fork_drafts_build_without_publishing_a_release(self):
         self.assertEqual(self.plan(draft=True, repository="bobuildington/MuMain"),
-                         dict(linux=True, macos=True, windows=True, release=False))
+                         dict(linux=False, macos=False, windows=True, release=False))
         self.assertFalse(any(self.plan(draft=True, repository="bobuildington/MuMain",
                                        paths=("docs/mu-helper-upgrade.md",)).values()))
+
+    def test_fork_code_and_asset_changes_build_only_windows(self):
+        for draft in (False, True):
+            for paths in (("src/source/Main.cpp",), ("src/bin/Data/item.bmd",)):
+                with self.subTest(draft=draft, paths=paths):
+                    plan = self.plan(repository="bobuildington/MuMain", draft=draft, paths=paths)
+                    self.assertEqual(plan, dict(linux=False, macos=False, windows=True, release=False))
+                    check_results(self.results(plan), "pull_request")
+        self.assertEqual(self.plan("push", repository="bobuildington/MuMain"),
+                         dict(linux=False, macos=False, windows=True, release=False))
+
+    def test_manual_fork_build_accepts_the_selected_branch_without_a_release(self):
+        plan = self.plan("workflow_dispatch", repository="bobuildington/MuMain",
+                         ref="refs/heads/codex/mu-helper-upgrade", paths=("README.md",))
+        self.assertEqual(plan, dict(linux=False, macos=False, windows=True, release=False))
+        check_results(self.results(plan, "workflow_dispatch"), "workflow_dispatch")
 
     def test_docs_skip_compilation(self):
         paths = ("README.md", "docs/build/README.md", "docs/image.png")

@@ -71,7 +71,8 @@ def needs_native_build(paths):
 
 
 def build_plan(event_name, ref, repository, event, paths):
-    if event_name in RELEASE_EVENTS and ref != MAIN_REF:
+    upstream = repository == UPSTREAM_REPOSITORY
+    if upstream and event_name in RELEASE_EVENTS and ref != MAIN_REF:
         raise ValueError("Run scheduled/manual release builds from main only")
     release = event_name in RELEASE_EVENTS and repository == UPSTREAM_REPOSITORY
     if release and event_name == "schedule":
@@ -86,12 +87,12 @@ def build_plan(event_name, ref, repository, event, paths):
         or (pull_request and any(path.startswith(DATA_PREFIXES) for path in paths))
     )
     main_push = event_name == "push" and ref == MAIN_REF
-    # Every system builds every PR, so a break shows before the merge, and every main push, which saves the caches
-    # the next PRs start from.
-    build = release or (native and (pull_request or main_push))
+    # Forks build only the Windows client the owner uses; upstream keeps cross-platform validation.
+    manual_fork = not upstream and event_name == "workflow_dispatch"
+    build = release or manual_fork or (native and (pull_request or main_push))
     return {
-        "linux": build,
-        "macos": build,
+        "linux": build and upstream,
+        "macos": build and upstream,
         "windows": build,
         "release": release,
     }
