@@ -259,7 +259,7 @@ if(DOTNET_EXECUTABLE)
     add_test(
         NAME dotnet_binding_generator
         COMMAND "${CMAKE_COMMAND}" -E env --unset=Platform
-            "${DOTNET_EXECUTABLE}" run
+            "${DOTNET_EXECUTABLE}" run --disable-build-servers
             --project ${CMAKE_CURRENT_SOURCE_DIR}/binding_generator_self_check/BindingGeneratorSelfCheck.csproj
             --configuration Release
             --artifacts-path ${MU_DOTNET_SELF_CHECK_ARTIFACTS}
@@ -271,7 +271,7 @@ if(DOTNET_EXECUTABLE)
     add_test(
         NAME managed_log_callback
         COMMAND "${CMAKE_COMMAND}" -E env --unset=Platform
-            "${DOTNET_EXECUTABLE}" run
+            "${DOTNET_EXECUTABLE}" run --disable-build-servers
             --project ${CMAKE_CURRENT_SOURCE_DIR}/managed_log_self_check/ManagedLogSelfCheck.csproj
             --configuration Release
             --artifacts-path ${MU_DOTNET_SELF_CHECK_ARTIFACTS}
@@ -281,7 +281,7 @@ if(DOTNET_EXECUTABLE)
     add_test(
         NAME connect_failure_description
         COMMAND "${CMAKE_COMMAND}" -E env --unset=Platform
-            "${DOTNET_EXECUTABLE}" run
+            "${DOTNET_EXECUTABLE}" run --disable-build-servers
             --project ${CMAKE_CURRENT_SOURCE_DIR}/connect_failure_self_check/ConnectFailureSelfCheck.csproj
             --configuration Release
             --artifacts-path ${MU_DOTNET_SELF_CHECK_ARTIFACTS}
@@ -291,7 +291,7 @@ if(DOTNET_EXECUTABLE)
     add_test(
         NAME deferred_tcp_pipe
         COMMAND "${CMAKE_COMMAND}" -E env --unset=Platform
-            "${DOTNET_EXECUTABLE}" run
+            "${DOTNET_EXECUTABLE}" run --disable-build-servers
             --project ${CMAKE_CURRENT_SOURCE_DIR}/deferred_tcp_pipe_self_check/DeferredTcpPipeSelfCheck.csproj
             --configuration Release
             --artifacts-path ${MU_DOTNET_SELF_CHECK_ARTIFACTS}
@@ -301,12 +301,15 @@ if(DOTNET_EXECUTABLE)
     add_test(
         NAME outbound_flush_loop
         COMMAND "${CMAKE_COMMAND}" -E env --unset=Platform
-            "${DOTNET_EXECUTABLE}" run
+            "${DOTNET_EXECUTABLE}" run --disable-build-servers
             --project ${CMAKE_CURRENT_SOURCE_DIR}/outbound_sender_self_check/OutboundSenderSelfCheck.csproj
             --configuration Release
             --artifacts-path ${MU_DOTNET_SELF_CHECK_ARTIFACTS}
     )
     set_tests_properties(outbound_flush_loop PROPERTIES TIMEOUT 30)
+    # Cold SDK builds must not race each other or wait for a persistent MSBuild server.
+    set_tests_properties(dotnet_binding_generator managed_log_callback connect_failure_description
+        deferred_tcp_pipe outbound_flush_loop PROPERTIES RESOURCE_LOCK dotnet_self_checks)
 endif()
 
 mu_add_test(

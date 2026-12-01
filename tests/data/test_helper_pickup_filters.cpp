@@ -4,10 +4,12 @@
 #include "ClientDataScope.h"
 #include "Data/DataHandler/ItemData/ItemDataHandler.h"
 #include "Data/GameData/ItemData/ItemType.h"
+#include "Data/GameData/ItemData/ItemDatabase.h"
 #include "Engine/Object/ZzzInventory.h"
 #include "GameLogic/Automation/HelperPickupFilter.h"
 #include "MUHelper/MuHelperData.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 
@@ -45,6 +47,37 @@ std::wstring InventoryName(const ITEM& item)
     return GetItemName(item.Type, item.Level);
 }
 } // namespace
+
+TEST_CASE("Detailed helper pickup uses real Grand Soul definitions and item Luck flags [data][helper][pickup]")
+{
+    ClientDataScope client(ShippedClientDirectory);
+    LoadShippedItems();
+    MUHelper::HelperLootRule rule;
+    for (const auto& item : g_ItemDatabase.GetAllSlots())
+        if (item.Exists() && item.name.find(L"Grand Soul ") != std::wstring::npos)
+            rule.types.push_back(item.group * MUHelper::HelperItemGroupSize + item.number);
+    std::sort(rule.types.begin(), rule.types.end());
+    REQUIRE(rule.types.size() == 6);
+    rule.minimumLevel = 3;
+    rule.luck = 1;
+    auto config = ExtraFilter(L"Grand Soul");
+    config.bPickAllItems = true;
+    config.advanced.lootRules = {rule};
+    for (const int type : rule.types)
+        for (int level = 0; level <= 15; ++level)
+            for (const bool luck : {false, true})
+            {
+                ITEM item = MakeItem(type, level);
+                item.HasLuck = luck;
+                CHECK(GameLogic::Automation::ShouldPickUpHelperItem(config, &item) == (level >= 3 && luck));
+            }
+    I18N::SetLocale("de");
+    ITEM item = MakeItem(rule.types.front(), 3);
+    item.HasLuck = true;
+    CHECK(GameLogic::Automation::ShouldPickUpHelperItem(config, &item));
+    item.HasLuck = false;
+    CHECK_FALSE(GameLogic::Automation::ShouldPickUpHelperItem(config, &item));
+}
 
 TEST_CASE("Helper extra filters distinguish level-aware box names [data][helper][pickup]")
 {

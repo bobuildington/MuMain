@@ -6,6 +6,7 @@
 
 #include "GameLogic/Combat/CombatTarget.h"
 #include "GameLogic/Combat/SkillAim.h"
+#include "GameLogic/Combat/ScopedSkillAim.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"
 
@@ -82,6 +83,53 @@ struct SelectionFixture
     }
 };
 } // namespace
+
+TEST_CASE("Prepared buff aim survives every target check and restores mouse selection [gamelogic][skills]")
+{
+    SelectionFixture fixture;
+    fixture.Select(80, false);
+    for (const auto skill :
+         {AT_SKILL_ATT_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES, AT_SKILL_DEF_UP_OURFORCES, AT_SKILL_SWELL_LIFE})
+    {
+        CAPTURE(skill);
+        {
+            GameLogic::Combat::ScopedSkillAim aim(*Hero, skill, Hero->Object.Position, -1);
+            for (int stage = 0; stage < 3; ++stage)
+            {
+                TargetX = TargetY = -1;
+                REQUIRE(CheckTarget(Hero, skill, 3));
+                CHECK(TargetX == static_cast<int>(SelectionFixture::HeroTile));
+                CHECK(TargetY == static_cast<int>(SelectionFixture::HeroTile));
+                CHECK(SelectedCharacter == -1);
+                CHECK(Hero->TargetPosition[0] == Hero->Object.Position[0]);
+            }
+        }
+        CHECK(SelectedCharacter == SelectionFixture::SelectedIndex);
+        REQUIRE(CheckTarget(Hero, skill, 3));
+        CHECK(TargetX == static_cast<int>(SelectionFixture::HeroTile) + 80);
+    }
+}
+
+TEST_CASE("Prepared party aim uses the chosen ally and ends with the cast [gamelogic][skills]")
+{
+    SelectionFixture fixture;
+    fixture.Select(2, false);
+    const auto& ally = CharactersClient[SelectionFixture::SelectedIndex];
+    {
+        GameLogic::Combat::ScopedSkillAim aim(*Hero, AT_SKILL_ATTACK, ally.Object.Position,
+                                              SelectionFixture::SelectedIndex);
+        {
+            GameLogic::Combat::ScopedSkillAim self(*Hero, AT_SKILL_SWELL_LIFE, Hero->Object.Position, -1);
+            REQUIRE(CheckTarget(Hero, AT_SKILL_SWELL_LIFE, 3));
+            CHECK(TargetX == static_cast<int>(SelectionFixture::HeroTile));
+        }
+        REQUIRE(CheckTarget(Hero, AT_SKILL_ATTACK, 3));
+        CHECK(TargetX == static_cast<int>(SelectionFixture::HeroTile) + 2);
+        CHECK(SelectedCharacter == SelectionFixture::SelectedIndex);
+        CHECK_FALSE(GameLogic::Combat::ScopedSkillAim::ApplyTo(*Hero, AT_SKILL_DEFENSE));
+    }
+    CHECK_FALSE(GameLogic::Combat::ScopedSkillAim::ApplyTo(*Hero, AT_SKILL_ATTACK));
+}
 
 TEST_CASE("The skills held on the ground toward the cursor are direction skills [gamelogic][skills]")
 {

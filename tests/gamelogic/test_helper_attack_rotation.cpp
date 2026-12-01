@@ -23,6 +23,8 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <limits>
+#include <span>
 
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
 #include <winsock2.h>
@@ -39,6 +41,7 @@
 #include <string>
 #include <vector>
 extern DWORD g_dwLatestMagicTick;
+extern int HeroKey;
 extern int CurrentSkill;
 extern int MouseUpdateTime;
 extern int MouseUpdateTimeMax;
@@ -309,6 +312,7 @@ struct CombatGlobals
     Connection* socket = SocketClient;
     int world = gMapManager.WorldActive;
     DWORD magicTick = g_dwLatestMagicTick;
+    int heroKey = HeroKey;
     int currentSkill = CurrentSkill;
     int mouseTime = MouseUpdateTime;
     int mouseTimeMax = MouseUpdateTimeMax;
@@ -336,6 +340,7 @@ struct CombatGlobals
         CharactersClient = characters;
         gMapManager.WorldActive = world;
         g_dwLatestMagicTick = magicTick;
+        HeroKey = heroKey;
         CurrentSkill = currentSkill;
         MouseUpdateTime = mouseTime;
         MouseUpdateTimeMax = mouseTimeMax;
@@ -366,8 +371,10 @@ struct AcceptedCastFixture : SkillFixture
         CharactersClient = characters.get();
         gMapManager.WorldActive = WD_0LORENCIA;
         hero.Helper.Type = -1;
-        constexpr short HeroKey = 512;
-        hero.Key = HeroKey;
+        constexpr short TestHeroKey = 512;
+        hero.Key = TestHeroKey;
+        // Login normally sets both identities; Rage Fighter buff packets read the global key.
+        HeroKey = hero.Key;
         hero.PositionX = hero.PositionY = MovementStartTile;
         hero.Object.Position[0] = hero.Object.Position[1] = (MovementStartTile + 0.5f) * TERRAIN_SCALE;
         SelectedCharacter = 0;
@@ -392,20 +399,49 @@ struct AcceptedCastFixture : SkillFixture
         g_pOption->SetAutoAttack(false);
     }
 
-    std::vector<BYTE> ExpectSkillPacket(BYTE code, ActionSkillType skill, std::size_t size)
+    static void CheckSkillPacket(std::span<const BYTE> bytes, BYTE code, ActionSkillType skill, std::size_t size)
     {
         // Packet package 0.11.0: unencrypted connection preserves C3, opcode at 2, big-endian skill at 3.
         constexpr BYTE SkillHeader = 0xC3;
         constexpr std::size_t CodeOffset = 2;
         constexpr std::size_t SkillOffset = 3;
-        const auto bytes = peer.Collect();
         REQUIRE(bytes.size() == size);
         REQUIRE(size >= SkillOffset + sizeof(WORD));
         CHECK(bytes[0] == SkillHeader);
         CHECK(bytes[1] == size);
         CHECK(bytes[CodeOffset] == code);
         CHECK(((static_cast<WORD>(bytes[SkillOffset]) << 8) | bytes[SkillOffset + 1]) == skill);
+    }
+
+    std::vector<BYTE> ExpectSkillPacket(BYTE code, ActionSkillType skill, std::size_t size)
+    {
+        const auto bytes = peer.Collect();
+        CheckSkillPacket(bytes, code, skill, size);
         return bytes;
+    }
+
+    void ExpectStationaryBuffPacket(ActionSkillType skill)
+    {
+        // UseSkillRagefighter calls LetHeroStop first: C1 D4 with the current tile and zero steps,
+        // then the C3 19 targeted buff. A stop is not a walk towards the selected character.
+        constexpr BYTE WalkHeader = 0xC1;
+        constexpr BYTE WalkCode = 0xD4;
+        constexpr BYTE StepCountMask = 0x0F;
+        constexpr BYTE TargetedSkillCode = 0x19;
+        constexpr std::size_t StopLength = 6;
+        constexpr std::size_t SkillLength = 7;
+        constexpr std::size_t TargetKeyOffset = 5;
+        const auto bytes = peer.Collect();
+        REQUIRE(bytes.size() == StopLength + SkillLength);
+        CHECK(bytes[0] == WalkHeader);
+        CHECK(bytes[1] == StopLength);
+        CHECK(bytes[2] == WalkCode);
+        CHECK(bytes[3] == Hero->PositionX);
+        CHECK(bytes[4] == Hero->PositionY);
+        CHECK((bytes[5] & StepCountMask) == 0);
+        const auto cast = std::span<const BYTE>(bytes).subspan(StopLength);
+        CheckSkillPacket(cast, TargetedSkillCode, skill, SkillLength);
+        CHECK(((static_cast<WORD>(cast[TargetKeyOffset]) << 8) | cast[TargetKeyOffset + 1]) == Hero->Key);
     }
 };
 #endif
@@ -586,6 +622,50 @@ TEST_CASE("Unsupported Knight dispatch cannot complete a cast [helper_execution]
 }
 
 #ifdef MU_TEST_COMBAT_AOT_TRANSPORT
+TEST_CASE("Rage Fighter self and party buffs emit their cast packet without a mouse walk [helper_accepted_transport]")
+{
+    constexpr int CursorDistance = 12;
+    for (const auto skill :
+         {AT_SKILL_ATT_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES_STR, AT_SKILL_DEF_UP_OURFORCES,
+          AT_SKILL_DEF_UP_OURFORCES_STR, AT_SKILL_DEF_UP_OURFORCES_MASTERY})
+    {
+        CAPTURE(skill);
+        AcceptedCastFixture fixture;
+        for (int refresh = 0; refresh < 2; ++refresh)
+        {
+            CAPTURE(refresh);
+            fixture.PrepareKnightCast(skill);
+            Hero->Class = CLASS_RAGEFIGHTER;
+            Hero->Object.CurrentAction = PLAYER_STOP_RAGEFIGHTER;
+            SkillAttribute[skill].Distance = 3;
+            SelectedCharacter = 0;
+            fixture.characters[0].Object.Position[0] = (MovementStartTile + CursorDistance) * TERRAIN_SCALE;
+            fixture.characters[0].Object.Position[1] = Hero->Object.Position[1];
+            if (refresh > 0)
+            {
+                // The first cast consumes its real cooldown. Simulate the game clock before refreshing.
+                REQUIRE(CharacterAttribute->SkillDelay[0] == KnightSkillDelay);
+                CHECK(GameLogic::Automation::CastSkill(skill, false, Hero->Key, true, 6) == SkillResult::NotReady);
+                CHECK(fixture.peer.Collect().empty());
+                gSkillManager.CalcSkillDelay(KnightSkillDelay);
+            }
+            REQUIRE(CharacterAttribute->SkillDelay[0] == 0);
+            constexpr DWORD MagicThrottleMs = 300;
+            g_dwLatestMagicTick = GetTickCount() - (MagicThrottleMs + 1);
+
+            const auto result = GameLogic::Automation::CastSkill(skill, false, Hero->Key, true, 6);
+
+            CHECK(result == SkillResult::Cast);
+            CHECK(CharacterAttribute->SkillDelay[0] == KnightSkillDelay);
+            CHECK_FALSE(Hero->Movement);
+            CHECK(TargetX == MovementStartTile);
+            CHECK(TargetY == MovementStartTile);
+            CHECK(SelectedCharacter == 0);
+            fixture.ExpectStationaryBuffPacket(skill);
+        }
+    }
+}
+
 TEST_CASE("MG Inferno completes ExecuteSkill and emits its area packet [helper_accepted_transport]")
 {
     AcceptedCastFixture fixture;
@@ -880,6 +960,32 @@ TEST_CASE("Long execution animations retain their selected turn [helper_rotation
         }
         CHECK(fixture.Select() == Primary);
     }
+}
+
+TEST_CASE("Invalid ally positions are refused before changing the skill aim [helper_rotation]")
+{
+    SkillFixture fixture;
+    auto characters = std::make_unique<CHARACTER[]>(MAX_CHARACTERS_CLIENT);
+    auto* previous = CharactersClient;
+    CharactersClient = characters.get();
+    auto& target = characters[0];
+    target.Key = 123;
+    target.Object.Live = true;
+    target.PositionX = target.PositionY = MovementStartTile;
+    target.Object.Position[1] = MovementStartTile * TERRAIN_SCALE;
+    for (const float position : {-TERRAIN_SCALE, TERRAIN_SIZE * TERRAIN_SCALE, std::numeric_limits<float>::quiet_NaN(),
+                                 std::numeric_limits<float>::infinity()})
+    {
+        target.Object.Position[0] = position;
+        SelectedCharacter = -1;
+        TargetX = TargetY = MovementStartTile;
+        CHECK(GameLogic::Automation::CastSkill(Primary, true, target.Key, true, 6) == SkillResult::Blocked);
+        CHECK(SelectedCharacter == -1);
+        CHECK(TargetX == MovementStartTile);
+        CHECK(TargetY == MovementStartTile);
+        CHECK_FALSE(Hero->Movement);
+    }
+    CharactersClient = previous;
 }
 
 TEST_CASE("Ready skills that repeatedly produce no action yield a bounded turn [helper_rotation]")

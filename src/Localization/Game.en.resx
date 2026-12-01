@@ -9690,4 +9690,68 @@ Fullscreen changes the monitor to the chosen resolution.</value>
   <data name="Warp resets %d" xml:space="preserve">
     <value>R %d</value>
   </data>
+  <data name="HelperAdvanced" xml:space="preserve"><value>Profiles / loot</value></data>
+  <data name="HelperProfiles" xml:space="preserve"><value>Profiles</value></data>
+  <data name="HelperLootRules" xml:space="preserve"><value>Loot rules</value></data>
+  <data name="HelperCombatSafety" xml:space="preserve"><value>Combat and safety</value></data>
+  <data name="HelperSessionStatistics" xml:space="preserve"><value>Session statistics</value></data>
+  <data name="HelperProfileName" xml:space="preserve"><value>Profile name (1-48 UTF-8 bytes)</value></data>
+  <data name="HelperSaveAndSwitch" xml:space="preserve"><value>Save edits and switch</value></data>
+  <data name="HelperSearchItems" xml:space="preserve"><value>Find items</value></data>
+  <data name="HelperWholeFamily" xml:space="preserve"><value>Match the selected item family</value></data>
+  <data name="HelperMinimumLevel" xml:space="preserve"><value>Minimum level</value></data>
+  <data name="HelperExactLevel" xml:space="preserve"><value>Exact upgrade level (* means any)</value></data>
+  <data name="HelperLuck" xml:space="preserve"><value>Luck</value></data>
+  <data name="HelperExcellent" xml:space="preserve"><value>Excellent</value></data>
+  <data name="HelperAncient" xml:space="preserve"><value>Ancient</value></data>
+  <data name="HelperExclude" xml:space="preserve"><value>Exclude this match</value></data>
+  <data name="HelperPriority" xml:space="preserve"><value>Pickup priority (higher wins)</value></data>
+  <data name="HelperRulesOnly" xml:space="preserve"><value>Only pick up listed items</value></data>
+  <data name="HelperReserveCells" xml:space="preserve"><value>Reserve empty inventory cells</value></data>
+  <data name="HelperScarcePriority" xml:space="preserve"><value>Priority allowed to use reserved cells</value></data>
+  <data name="HelperPriorityCombat" xml:space="preserve"><value>Use skill priority instead of rotation</value></data>
+  <data name="HelperSingleFirst" xml:space="preserve"><value>Attack slot order against one monster</value></data>
+  <data name="HelperAreaFirst" xml:space="preserve"><value>Attack slot order against groups</value></data>
+  <data name="HelperAreaCount" xml:space="preserve"><value>Nearby monsters for group priority</value></data>
+  <data name="HelperManaReserve" xml:space="preserve"><value>Mana reserve after casting (%)</value></data>
+  <data name="HelperAGReserve" xml:space="preserve"><value>AG reserve after casting (%)</value></data>
+  <data name="HelperManaPotion" xml:space="preserve"><value>Use mana potions automatically</value></data>
+  <data name="HelperManaThreshold" xml:space="preserve"><value>Use mana potion at or below (%)</value></data>
+  <data name="HelperEmergencyStop" xml:space="preserve"><value>Stop helper below health % (0 disables)</value></data>
+  <data name="HelperStatisticsHelp" xml:space="preserve"><value>Active seconds; normal/master EXP awards; normal EXP/hour; kill awards/deaths; confirmed Zen/equipment/other pickups; potion requests/recovery events. Stopping or disconnecting pauses time. Potion requests are not confirmed uses.</value></data>
+  <data name="HelperRulesHelp" xml:space="preserve"><value>All conditions must match. Item rules override ordinary pickup for those items.</value></data>
+  <data name="HelperAny" xml:space="preserve"><value>Any</value></data>
+  <data name="HelperRequired" xml:space="preserve"><value>Required</value></data>
+  <data name="HelperAbsent" xml:space="preserve"><value>Absent</value></data>
+  <data name="HelperEquipmentSlot" xml:space="preserve"><value>Equipment slot</value></data>
+  <data name="HelperAddRule" xml:space="preserve"><value>Add rule</value></data>
+  <data name="HelperRemoveRule" xml:space="preserve"><value>Remove selected rule</value></data>
+  <data name="HelperResetStatistics" xml:space="preserve"><value>Reset session statistics</value></data>
+  <data name="HelperInvalidSettings" xml:space="preserve"><value>Could not save: check the profile name, rule limits and settings. Existing profile files were left intact.</value></data>
+  <data name="HelperSaved" xml:space="preserve"><value>Profile saved.</value></data>
+  <data name="HelperStopBeforeSwitch" xml:space="preserve"><value>Stop MU Helper before switching profiles.</value></data>
+  <data name="HelperAnyItem" xml:space="preserve"><value>Any item (use conditions carefully)</value></data>
+  <data name="HelperMainHand" xml:space="preserve"><value>Main hand</value></data>
+  <data name="HelperOffHand" xml:space="preserve"><value>Off hand</value></data>
+  <data name="HelperHelm" xml:space="preserve"><value>Helm</value></data>
+  <data name="HelperArmor" xml:space="preserve"><value>Armor</value></data>
+  <data name="HelperPants" xml:space="preserve"><value>Pants</value></data>
+  <data name="HelperGloves" xml:space="preserve"><value>Gloves</value></data>
+  <data name="HelperBoots" xml:space="preserve"><value>Boots</value></data>
+  <data name="HelperWings" xml:space="preserve"><value>Wings</value></data>
+  <data name="HelperPet" xml:space="preserve"><value>Pet</value></data>
+  <data name="HelperPendant" xml:space="preserve"><value>Pendant</value></data>
+  <data name="HelperRing" xml:space="preserve"><value>Ring</value></data>
+  <data name="HelperProfilesHelp" xml:space="preserve"><value>Click a profile to save and switch. Stop the helper before switching.</value></data>
+  <data name="HelperSwitchTo" xml:space="preserve"><value>Switch to profile</value></data>
+  <data name="HelperInclude" xml:space="preserve"><value>Include this match</value></data>
+  <data name="HelperAllSearchMatches" xml:space="preserve"><value>All matching items</value></data>
+  <data name="HelperNarrowSearch" xml:space="preserve"><value>Enter a narrower item search before adding all matches.</value></data>
+  <data name="HelperUpdateRule" xml:space="preserve"><value>Update rule</value></data>
+  <data name="HelperNewRule" xml:space="preserve"><value>New rule</value></data>
+  <data name="HelperSaveProfile" xml:space="preserve"><value>Save profile</value></data>
+  <data name="HelperBack" xml:space="preserve"><value>Back</value></data>
+  <data name="HelperXpPerHour" xml:space="preserve"><value>XP/hour</value></data>
+  <data name="HelperMasterXpPerHour" xml:space="preserve"><value>Master XP/hour</value></data>
+  <data name="HelperMoreOptions" xml:space="preserve"><value>More options</value></data>
 </root>

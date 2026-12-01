@@ -139,6 +139,7 @@ namespace MUHelper
         m_bPetActivated = false;
 
         m_bActive = true;
+        m_experienceRates.Start(std::chrono::steady_clock::now());
 
         // Monsters already in view sent their packets before the helper listened.
         for (int i = 0; i < MAX_CHARACTERS_CLIENT; i++)
@@ -155,6 +156,7 @@ namespace MUHelper
 
     void CMuHelper::Stop()
     {
+        m_experienceRates.Pause(std::chrono::steady_clock::now());
         m_bActive = false;
         g_ConsoleDebug->Write(MCD_NORMAL, L"[MU Helper] Stopped");
     }
@@ -1037,15 +1039,26 @@ namespace MUHelper
         return AT_SKILL_UNDEFINED;
     }
 
-    int CMuHelper::ObtainItem()
+    bool CMuHelper::EnsureItemToObtain()
     {
+        // Drop slots can be reused while walking, and a configuration update can change its rules.
+        // A previously selected slot is not permission to pick up its current contents.
+        if (m_iCurrentItem != MAX_ITEMS && !ShouldObtainItem(m_iCurrentItem, m_now))
+        {
+            m_iCurrentItem = MAX_ITEMS;
+        }
         if (m_iCurrentItem == MAX_ITEMS)
         {
             m_iCurrentItem = SelectItemToObtain();
-            if (m_iCurrentItem == MAX_ITEMS)
-            {
-                return 1;
-            }
+        }
+        return m_iCurrentItem != MAX_ITEMS;
+    }
+
+    int CMuHelper::ObtainItem()
+    {
+        if (!EnsureItemToObtain())
+        {
+            return 1;
         }
 
         using GameLogic::Automation::PickupResult;
@@ -1089,6 +1102,10 @@ namespace MUHelper
 
     bool CMuHelper::ShouldObtainItem(int iItemId, std::chrono::steady_clock::time_point now)
     {
+        if (iItemId < 0 || iItemId >= MAX_ITEMS || !Items[iItemId].Object.Live)
+        {
+            return false;
+        }
         const auto retry = m_itemRetryAt.find(iItemId);
         if (retry != m_itemRetryAt.end() && now < retry->second)
             return false;

@@ -981,6 +981,13 @@ void UseSkillRagefighter(CHARACTER* pCha, OBJECT* pObj)
     pCha->SkillSuccess = true;
 }
 
+static int SelectedTargetDeadState()
+{
+    if (SelectedCharacter < 0 || SelectedCharacter >= MAX_CHARACTERS_CLIENT)
+        return -1;
+    return CharactersClient[SelectedCharacter].Dead;
+}
+
 void AttackRagefighter(CHARACTER* pCha, int nSkill, float fDistance)
 {
     OBJECT* pObj = &pCha->Object;
@@ -1018,7 +1025,8 @@ void AttackRagefighter(CHARACTER* pCha, int nSkill, float fDistance)
     else
         g_MovementSkill.m_iTarget = -1;
 
-    g_ConsoleDebug->Write(MCD_SEND, L"AttackRagefighter ID : %d, Success : %d, SelectedCharacter: %d %d | 5d", nSkill, bSuccess, SelectedCharacter, CharactersClient[SelectedCharacter].Dead, bCheckAttack);
+    g_ConsoleDebug->Write(MCD_SEND, L"AttackRagefighter ID : %d, Success : %d, SelectedCharacter: %d %d | 5d", nSkill,
+                          bSuccess, SelectedCharacter, SelectedTargetDeadState(), bCheckAttack);
 
     if (bSuccess)
     {

@@ -31,12 +31,18 @@ constexpr size_t DevilLevelCount = 7;
 
 bool Hidden(const std::string& expression, int tab, const UI::MuHelper::ClassFeatures& features)
 {
-    if (expression == "active_tab == 0") return tab == 0;
-    for (int index = 0; index < 3; ++index)
-        if (expression == "active_tab != " + std::to_string(index)) return tab != index;
-    const std::map<std::string, bool> flags = {{"skill3", features.skill3}, {"combo", features.combo},
-        {"pet", features.pet}, {"party", features.party}, {"auto_heal", features.autoHeal},
-        {"drain_life", features.drainLife}};
+    if (expression == "true")
+        return true;
+    if (expression == "false")
+        return false;
+    if (expression == "active_tab == 0")
+        return tab == 0;
+    for (int index = 0; index < 4; ++index)
+        if (expression == "active_tab != " + std::to_string(index))
+            return tab != index;
+    const std::map<std::string, bool> flags = {
+        {"skill3", features.skill3}, {"combo", features.combo},        {"pet", features.pet},
+        {"party", features.party},   {"auto_heal", features.autoHeal}, {"drain_life", features.drainLife}};
     constexpr const char* Prefix = "!features.";
     if (expression.starts_with(Prefix))
     {
@@ -52,9 +58,11 @@ void ConfigureHelper(Rml::ElementDocument& document, int tab, int character)
 {
     const auto features = UI::MuHelper::ResolveClassFeatures(character);
     Rml::ElementList elements;
-    document.QuerySelectorAll(elements, "[data-audit-hidden], [data-audit-summoner]");
+    document.QuerySelectorAll(elements, "[data-audit-hidden], [data-audit-summoner], [data-audit-expanded]");
     for (auto* element : elements)
     {
+        if (element->HasAttribute("data-audit-expanded"))
+            element->SetClass("helper-expanded", tab == 3);
         const auto expression = element->GetAttribute<Rml::String>("data-audit-hidden", "");
         if (!expression.empty()) element->SetClass("hidden", Hidden(expression, tab, features));
         if (element->HasAttribute("data-audit-summoner")) element->SetClass("summoner", features.potionSummoner);
@@ -199,6 +207,24 @@ void CheckShop(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
     CheckScrollPane(fixture, *notice);
 }
 
+void CheckAdvancedEntry(Rml::ElementDocument& document)
+{
+    auto* entry = document.GetElementById("helper_open_advanced");
+    REQUIRE(entry != nullptr);
+    if (entry->GetComputedValues().display() == Rml::Style::Display::None)
+        return;
+    auto* defend = document.GetElementById("box_x_defend");
+    auto* extension = document.GetElementById("box_extension");
+    REQUIRE(defend != nullptr);
+    REQUIRE(extension != nullptr);
+    Rml::Vector2f entryPosition, entrySize, defendPosition, defendSize, extensionPosition, extensionSize;
+    REQUIRE(UI::RmlBridge::DrawnBox(*entry, Rml::BoxArea::Border, entryPosition, entrySize));
+    REQUIRE(UI::RmlBridge::DrawnBox(*defend, Rml::BoxArea::Border, defendPosition, defendSize));
+    REQUIRE(UI::RmlBridge::DrawnBox(*extension, Rml::BoxArea::Border, extensionPosition, extensionSize));
+    CHECK(entryPosition.y >= defendPosition.y + defendSize.y - PixelTolerance);
+    CHECK(entryPosition.y + entrySize.y <= extensionPosition.y + PixelTolerance);
+}
+
 void CheckHelper(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
 {
     auto* body = document.GetElementById("mhc_body");
@@ -212,6 +238,17 @@ void CheckHelper(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
     CHECK(bodyPosition.y + bodySize.y <= footerPosition.y + PixelTolerance);
     CHECK(footerPosition.y + footerSize.y <= panelPosition.y + panelSize.y + PixelTolerance);
     CheckScrollPane(fixture, *body);
+    CheckAdvancedEntry(document);
+}
+
+void CheckHelperEditor(RmlLayoutFixture& fixture, Rml::ElementDocument& document)
+{
+    auto* editor = document.GetElementById("helper_advanced");
+    REQUIRE(editor != nullptr);
+    CheckScrollPane(fixture, *editor);
+    Rml::ElementList profiles;
+    editor->QuerySelectorAll(profiles, ".helper-profiles > .helper-action");
+    CHECK(profiles.size() == 3);
 }
 
 void RunScenario(RmlLayoutFixture& fixture, RmlTextLayoutAudit& audit, const std::string& markup,
@@ -236,7 +273,10 @@ void RunScenario(RmlLayoutFixture& fixture, RmlTextLayoutAudit& audit, const std
     if (scenario.window.ends_with("_enter")) CheckEvent(fixture, *document, scenario.window);
     if (scenario.window.ends_with("_shop")) CheckShop(fixture, *document);
     // Modern flows the MU Helper; legacy keeps native's positions.
-    if (scenario.window == "mu_helper_config" && scenario.theme == "modern") CheckHelper(fixture, *document);
+    if (scenario.window == "mu_helper_config" && scenario.tab == 3)
+        CheckHelperEditor(fixture, *document);
+    else if (scenario.window == "mu_helper_config" && scenario.theme == "modern")
+        CheckHelper(fixture, *document);
     const float expectedFloor = UI::Scaling::CachedFontPointSize(UI::Scaling::FontRole::Normal) * NormalMinimum / NormalMaximum;
     CHECK(UI::Scaling::MinimumTextPixelSize(UI::Scaling::FontRole::Normal) == doctest::Approx(expectedFloor));
     audit.Inspect(*document, scenario);
@@ -318,4 +358,38 @@ TEST_CASE("rollout 2 contains event, shop and MU Helper text and records remaini
     // what still collides at large text sizes is reported, not required away.
     CHECK_MESSAGE(audit.ThemeFailureCount("modern", "mu_helper_config") == 0,
                   "modern mu_helper_config must contain every visible text line.");
+}
+
+TEST_CASE("helper profiles and loot editor fit both themes and all translated display scales [ui][helper]")
+{
+    const char* directory = std::getenv("MU_RML_TEXT_LAYOUT_CASES");
+    REQUIRE(directory != nullptr);
+    const auto output = std::filesystem::path(directory) / "advanced";
+    std::filesystem::create_directories(output);
+    RmlLayoutFixture fixture;
+    RmlTextLayoutAudit audit(output);
+    for (const std::string theme : {"legacy", "modern"})
+        for (const std::string locale : {"en", "de", "es", "pl", "ru"})
+            for (int page : {0, 1, 2})
+            {
+                const auto path = std::filesystem::path(directory) /
+                                  (theme + "-helper-editor-" + std::to_string(page) + "-" + locale + ".rml");
+                const auto markup = UI::Tests::ReadFile(path);
+                for (float scale : {1.f, 1.5f, 2.f})
+                    for (int character : {CLASS_KNIGHT, CLASS_WIZARD, CLASS_ELF, CLASS_DARK_LORD, CLASS_SUMMONER})
+                    {
+                        RmlTextLayoutAudit::Scenario scenario;
+                        scenario.theme = theme;
+                        scenario.window = "mu_helper_config";
+                        scenario.locale = locale;
+                        scenario.character = std::to_string(character) + "/page" + std::to_string(page);
+                        scenario.percent = SmallPercent;
+                        scenario.tab = 3;
+                        scenario.contentScale = scale;
+                        RunScenario(fixture, audit, markup, scenario, character);
+                    }
+            }
+    constexpr std::size_t EditorScenarios = 450;
+    audit.Finish(EditorScenarios);
+    CHECK(audit.FailureCount("mu_helper_config") == 0);
 }

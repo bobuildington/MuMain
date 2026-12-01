@@ -142,6 +142,7 @@ jobs:
           --no-tests=error
 
   linux-editor:
+    if: github.repository == 'sven-n/MuMain'
     name: Linux x64 Release, editor ON
     runs-on: ubuntu-26.04
     timeout-minutes: 90
@@ -200,6 +201,7 @@ jobs:
           --no-tests=error
 
   macos-editor:
+    if: github.repository == 'sven-n/MuMain'
     name: macOS arm64 Release, editor ON
     runs-on: macos-26
     timeout-minutes: 90

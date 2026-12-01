@@ -71,25 +71,28 @@ def needs_native_build(paths):
 
 
 def build_plan(event_name, ref, repository, event, paths):
-    if event_name in RELEASE_EVENTS and ref != MAIN_REF:
+    upstream = repository == UPSTREAM_REPOSITORY
+    if upstream and event_name in RELEASE_EVENTS and ref != MAIN_REF:
         raise ValueError("Run scheduled/manual release builds from main only")
     release = event_name in RELEASE_EVENTS and repository == UPSTREAM_REPOSITORY
     if release and event_name == "schedule":
         release = scheduled_release_needed()
     pull_request = event_name == "pull_request"
-    draft = pull_request and event["pull_request"]["draft"]
+    # Fork development needs native validation while visible changes remain draft until in-game review.
+    # Release publishing is still restricted to upstream main above.
+    draft = pull_request and event["pull_request"]["draft"] and repository == UPSTREAM_REPOSITORY
     # Asset PRs still need native tests that load data and render shipped documents.
     native = not draft and (
         needs_native_build(paths)
         or (pull_request and any(path.startswith(DATA_PREFIXES) for path in paths))
     )
     main_push = event_name == "push" and ref == MAIN_REF
-    # Every system builds every PR, so a break shows before the merge, and every main push, which saves the caches
-    # the next PRs start from.
-    build = release or (native and (pull_request or main_push))
+    # Forks build only the Windows client the owner uses; upstream keeps cross-platform validation.
+    manual_fork = not upstream and event_name == "workflow_dispatch"
+    build = release or manual_fork or (native and (pull_request or main_push))
     return {
-        "linux": build,
-        "macos": build,
+        "linux": build and upstream,
+        "macos": build and upstream,
         "windows": build,
         "release": release,
     }

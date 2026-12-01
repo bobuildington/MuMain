@@ -10,6 +10,7 @@
 #include <map>
 
 #include "MuHelperData.h"
+#include "MUHelper/HelperExperienceRates.h"
 #include "GameLogic/Automation/AttackSkillRotation.h"
 
 namespace MUHelper
@@ -55,6 +56,10 @@ public:
 
     // One helper step at `now`; TimerProc passes the current time.
     void Tick(std::chrono::steady_clock::time_point now);
+    HelperExperienceRates& ExperienceRates()
+    {
+        return m_experienceRates;
+    }
 
 private:
     void Work();
@@ -86,6 +91,7 @@ private:
     int ComputeDistanceFromTarget(CHARACTER* pTarget);
     int ComputeDistanceBetween(POINT posA, POINT posB);
     int ObtainItem();
+    bool EnsureItemToObtain();
     int SelectItemToObtain();
     bool ShouldObtainItem(int iItemId, std::chrono::steady_clock::time_point now);
     ActionSkillType GetHealingSkill();
@@ -95,6 +101,7 @@ private:
 
 private:
     ConfigData m_config;
+    HelperExperienceRates m_experienceRates;
     POINT m_posOriginal;
     std::thread m_timerThread;
     std::atomic<bool> m_bActive;

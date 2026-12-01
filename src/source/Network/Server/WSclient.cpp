@@ -72,6 +72,7 @@
 #include "GameLogic/Items/CComGem.h"
 #include "GameLogic/Items/InventoryUtils.h"
 #include "GameLogic/Items/PendingItemUses.h"
+#include "GameLogic/Character/StatPointAllocation.h"
 #include "UI/Inventory/InventoryContents.h"
 #include "GameLogic/Commands/ChatCommandCatalog.h"
 #include "GameLogic/Warps/ServerWarpList.h"
@@ -1072,6 +1073,7 @@ void InitGame()
 
 BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 {
+    GameLogic::Character::HeroStatPointAllocation().Clear();
     LogOut = false;
     auto Data = (LPPHEADER_DEFAULT_SUBCODE)ReceiveBuffer;
     switch (Data->Value)
@@ -1146,6 +1148,7 @@ BOOL ReceiveLogOut(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 
 void ResetClientToLoginScene()
 {
+    GameLogic::Character::HeroStatPointAllocation().Clear();
     App::Control::Events::RecordDisconnected("the game session was torn down");
     // Before ReleaseMainData: a map load's steps hold world state that it releases.
     World::MapLoad::Cancel();
@@ -1220,6 +1223,7 @@ static void FinishJoinMapServer(CHARACTER* c, const PRECEIVE_JOIN_MAP_SERVER_EXT
 // sent for its buffs before (a new hero, or the same one in a new world).
 void ResetHeroForNewWorld()
 {
+    GameLogic::Character::HeroStatPointAllocation().Clear();
     CharacterAttribute->Ability = 0;
     CharacterAttribute->AbilityTime[0] = 0;
     CharacterAttribute->AbilityTime[1] = 0;
@@ -5899,6 +5903,8 @@ BOOL ReceiveDieExp(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 
     App::Control::Events::RecordDeathOf(Key, HeroKey);
     App::Control::Events::RecordExperienceGain(Exp, Damage);
+    MUHelper::g_MuHelper.ExperienceRates().Award(
+        Exp, gCharacterManager.IsMasterExperienceActive(CharacterAttribute->Class, CharacterAttribute->Level));
 
     if (gCharacterManager.IsMasterExperienceActive(CharacterAttribute->Class, CharacterAttribute->Level) == true)
     {
@@ -5976,6 +5982,8 @@ BOOL ReceiveDieExpLarge(const BYTE* ReceiveBuffer, BOOL bEncrypted)
 
     killedObject->Dead = 1;
     killedObject->Movement = false;
+
+    MUHelper::g_MuHelper.ExperienceRates().Award(addedExperience, experienceType == eExperienceType_Master);
 
     switch (experienceType)
     {
@@ -7039,9 +7047,14 @@ void ReceiveLevelUp(const BYTE* ReceiveBuffer, int Size)
 void ReceiveAddPoint(const BYTE* ReceiveBuffer)
 {
     auto Data = (LPPRECEIVE_ADD_POINT)ReceiveBuffer;
+    const int stat = Data->Result & 0xf;
+    if (stat >= static_cast<int>(GameLogic::Character::StatPointAllocation::StatCount))
+        return;
+
     if (Data->Result >> 4)
     {
-        CharacterAttribute->LevelUpPoint--;
+        CharacterAttribute->LevelUpPoint =
+            GameLogic::Character::HeroStatPointAllocation().Confirm(stat, 1, CharacterAttribute->LevelUpPoint);
         switch (Data->Result & 0xf)
         {
         case 0:
@@ -7065,18 +7078,27 @@ void ReceiveAddPoint(const BYTE* ReceiveBuffer)
         CharacterAttribute->SkillManaMax = Data->SkillManaMax;
         CharacterAttribute->ShieldMax = Data->ShieldMax;
     }
+    else
+    {
+        GameLogic::Character::HeroStatPointAllocation().Reject(stat);
+    }
     CharacterMachine->CalculateAll();
 }
 
 void ReceiveAddPointExtended(const BYTE* ReceiveBuffer)
 {
     auto Data = (LPPRECEIVE_ADD_POINT_EXTENDED)ReceiveBuffer;
+    if (Data->StatType >= GameLogic::Character::StatPointAllocation::StatCount)
+        return;
+
     if (Data->AddedAmount == 0)
     {
+        GameLogic::Character::HeroStatPointAllocation().Reject(Data->StatType);
         return;
     }
 
-    CharacterAttribute->LevelUpPoint -= Data->AddedAmount;
+    CharacterAttribute->LevelUpPoint = GameLogic::Character::HeroStatPointAllocation().Confirm(
+        Data->StatType, Data->AddedAmount, CharacterAttribute->LevelUpPoint);
     switch (Data->StatType)
     {
     case 0:
@@ -7102,6 +7124,18 @@ void ReceiveAddPointExtended(const BYTE* ReceiveBuffer)
     CharacterAttribute->ShieldMax = Data->ShieldMax;
 
     CharacterMachine->CalculateAll();
+}
+
+void ReceiveStatPointAllocation(std::span<const BYTE> packet)
+{
+    if (packet.size() >= sizeof(PRECEIVE_ADD_POINT_EXTENDED))
+    {
+        ReceiveAddPointExtended(packet.data());
+    }
+    else if (packet.size() == sizeof(PRECEIVE_ADD_POINT))
+    {
+        ReceiveAddPoint(packet.data());
+    }
 }
 
 void ReceiveSetPointsExtended(const BYTE* ReceiveBuffer)
@@ -13600,15 +13634,7 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             ReceiveLevelUp(ReceiveBuffer, Size);
             break;
         case 0x06: // receive Add Point
-            if (Size >= sizeof(PRECEIVE_ADD_POINT_EXTENDED))
-            {
-                ReceiveAddPointExtended(ReceiveBuffer);
-            }
-            else
-            {
-                ReceiveAddPoint(ReceiveBuffer);
-            }
-
+            ReceiveStatPointAllocation(received_span);
             break;
         case 0x07: // receive damage
             ReceiveDamage(ReceiveBuffer);

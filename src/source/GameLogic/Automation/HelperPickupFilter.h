@@ -11,4 +11,5 @@ typedef struct tagITEM ITEM;
 namespace GameLogic::Automation
 {
 bool ShouldPickUpHelperItem(const MUHelper::ConfigData& config, ITEM* item);
+int HelperItemPriority(const MUHelper::ConfigData& config, ITEM* item);
 } // namespace GameLogic::Automation

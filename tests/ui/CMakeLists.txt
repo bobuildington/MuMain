@@ -141,6 +141,15 @@ mu_add_test(
     LINK_LIBS MuClient
 )
 
+# Real helper model callbacks and pointer input against the shipped dropdown markup.
+mu_add_test(
+    NAME helper_dropdown_input_tests
+    SOURCES
+        test_helper_dropdown_input.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/App/Platform/Windows/Winmain.cpp
+    LINK_LIBS MuClient mu_test_rml_layout_fixture
+)
+
 # The options window's tuning rows of the Enhanced look, and their markup in both bundled themes.
 mu_add_test(
     NAME tuning_rows_tests

@@ -263,6 +263,10 @@ add_test(NAME draws_read_only_check_passes_copies
 
 # UI documents and window contracts.
 add_test(
+    NAME rml_text_layout_projection
+    COMMAND "${Python3_EXECUTABLE}" "${MU_TESTS}/ui/test_prepare_rml_text_layout.py"
+)
+add_test(
     NAME rml_contract_guard_tests
     COMMAND "${Python3_EXECUTABLE}" "${MU_TESTS}/ui/test_rml_contracts.py"
 )

@@ -19,7 +19,7 @@
 
 	     Which class-specific controls show is `features`, resolved in C++
 	     (UI::MuHelper::ResolveClassFeatures) -- a game rule, so it never lives in a theme. -->
-	<div id="panel" data-model="mu_helper_config">
+	<div id="panel" data-model="mu_helper_config" data-class-helper-expanded="active_tab == 3">
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>
 		<div class="frame-piece frame-right"></div>
@@ -135,6 +135,52 @@
 
 		<div id="btn_exit" data-event-click="muhelper_button('close')" data-attr-data-hint="labels.close_tip"></div>
 		<div id="frame_corner_close" data-event-click="muhelper_button('close')"></div>
+
+			<div id="helper_open_advanced" class="btn helper-open-advanced" data-class-hidden="active_tab != 2" data-event-click="muhelper_tab(3)">{{adv_label_title}}</div>
+			<div id="helper_advanced" class="helper-advanced scroll-pane" data-class-hidden="active_tab != 3">
+ <div class="helper-row helper-tabs">
+  <div class="btn helper-action" data-class-selected="adv_page == 0" data-event-click="advanced_page(0)">{{adv_label_profiles}}</div>
+  <div class="btn helper-action" data-class-selected="adv_page == 1" data-event-click="advanced_page(1)">{{adv_label_loot}}</div>
+  <div class="btn helper-action" data-event-click="muhelper_tab(2)">{{adv_label_back}}</div>
+ </div>
+ <div class="helper-rate"><span>{{adv_label_xp_rate}}</span><span>{{adv_xp_rate}}</span></div>
+ <div class="helper-rate"><span>{{adv_label_master_rate}}</span><span>{{adv_master_rate}}</span></div>
+ <div data-class-hidden="adv_page != 0">
+  <div class="helper-row helper-profiles">
+   <div class="btn helper-action" data-class-selected="adv_selected_profile == 0" data-event-click="advanced_profile(0)">{{adv_profile_0}}</div>
+   <div class="btn helper-action" data-class-selected="adv_selected_profile == 1" data-event-click="advanced_profile(1)">{{adv_profile_1}}</div>
+   <div class="btn helper-action" data-class-selected="adv_selected_profile == 2" data-event-click="advanced_profile(2)">{{adv_profile_2}}</div>
+  </div>
+  <p>{{adv_label_profiles_help}}</p>
+  <div class="helper-field"><span class="helper-field-label">{{adv_label_name}}</span><input type="text" class="text-field" data-value="adv_name" maxlength="40"/></div>
+ </div>
+ <div data-class-hidden="adv_page != 1">
+  <div class="helper-field"><span class="helper-field-label">{{adv_label_search}}</span><input type="text" class="text-field" data-value="adv_search" maxlength="80"/></div>
+  <div class="helper-dropdown"><div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_type')">{{adv_display_adv_type}} ▾</div><div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_type'"><div class="helper-dropdown-option" data-for="choice : adv_choices_adv_type" data-class-selected="choice.id == adv_type" data-event-click="advanced_choose('adv_type', choice.id)">{{choice.text}}</div></div></div>
+  <div class="helper-row">
+   <div class="helper-field"><span class="helper-field-label">{{adv_label_minimum}}</span><div class="helper-dropdown"><div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_minimum')">{{adv_display_adv_minimum}} ▾</div><div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_minimum'"><div class="helper-dropdown-option" data-for="choice : adv_choices_adv_minimum" data-class-selected="choice.id == adv_minimum" data-event-click="advanced_choose('adv_minimum', choice.id)">{{choice.text}}</div></div></div></div>
+   <div class="helper-field"><span class="helper-field-label">{{adv_label_luck}}</span><div class="helper-dropdown"><div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_luck')">{{adv_display_adv_luck}} ▾</div><div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_luck'"><div class="helper-dropdown-option" data-for="choice : adv_choices_adv_luck" data-class-selected="choice.id == adv_luck" data-event-click="advanced_choose('adv_luck', choice.id)">{{choice.text}}</div></div></div></div>
+  </div>
+  <div class="btn helper-action" data-event-click="advanced_toggle('more')">{{adv_label_more}}</div>
+  <div data-class-hidden="!adv_more">
+  <div class="helper-row">
+   <div class="helper-field"><span class="helper-field-label">{{adv_label_excellent}}</span><div class="helper-dropdown"><div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_excellent')">{{adv_display_adv_excellent}} ▾</div><div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_excellent'"><div class="helper-dropdown-option" data-for="choice : adv_choices_adv_excellent" data-class-selected="choice.id == adv_excellent" data-event-click="advanced_choose('adv_excellent', choice.id)">{{choice.text}}</div></div></div></div>
+   <div class="helper-field"><span class="helper-field-label">{{adv_label_ancient}}</span><div class="helper-dropdown"><div class="helper-dropdown-value text-field" data-event-click="advanced_dropdown('adv_ancient')">{{adv_display_adv_ancient}} ▾</div><div class="helper-dropdown-list scroll-pane" data-class-hidden="adv_open_dropdown != 'adv_ancient'"><div class="helper-dropdown-option" data-for="choice : adv_choices_adv_ancient" data-class-selected="choice.id == adv_ancient" data-event-click="advanced_choose('adv_ancient', choice.id)">{{choice.text}}</div></div></div></div>
+  </div>
+  <div class="helper-toggle" data-event-click="advanced_toggle('exclude')"><span class="helper-toggle-box" data-class-checked="adv_exclude"/><span>{{adv_label_exclude}}</span></div>
+  </div>
+  <div class="helper-row">
+   <div class="btn helper-action" data-event-click="advanced_add">{{adv_action}}</div>
+   <div class="btn helper-action" data-event-click="advanced_new">{{adv_label_new}}</div>
+   <div class="btn helper-action" data-event-click="advanced_remove">{{adv_label_remove}}</div>
+  </div>
+  <div class="helper-rule-list scroll-pane"><div class="helper-rule" data-for="rule : adv_rules" data-class-selected="rule.id == adv_rule_index" data-event-click="advanced_edit(rule.id)">{{rule.text}}</div></div>
+  <p>{{adv_label_help}}</p>
+ </div>
+ <div class="helper-status">{{adv_status}}</div>
+ <div class="btn helper-action" data-event-click="advanced_save">{{adv_label_save}}</div>
+</div>
+
 	</div>
 </body>
 </rml>

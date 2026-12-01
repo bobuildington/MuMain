@@ -1,0 +1,410 @@
+{
+  "states": {
+    "profiles": {
+      "mu_helper_config": {
+        "active_tab": 3,
+        "text_px": 12,
+        "labels": {
+          "title": "MU Helper",
+          "tab_hunting": "Hunting",
+          "tab_obtaining": "Obtaining",
+          "tab_other": "Other",
+          "init": "Initialization",
+          "save": "Save",
+          "close_tip": "Close"
+        },
+        "features": {},
+        "checks": {},
+        "slots": {},
+        "extra_items": [],
+        "adv_page": 0,
+        "adv_selected_profile": 0,
+        "adv_profile_0": "Farming",
+        "adv_profile_1": "Bossing",
+        "adv_profile_2": "Support",
+        "adv_name": "Farming",
+        "adv_status": "",
+        "adv_search": "Grand Soul",
+        "adv_rule_index": -1,
+        "adv_action": "Add rule",
+        "adv_type": -2,
+        "adv_minimum": 3,
+        "adv_luck": 1,
+        "adv_excellent": -1,
+        "adv_ancient": -1,
+        "adv_exclude": false,
+        "adv_restrict": false,
+        "adv_open_dropdown": "",
+        "adv_rules": [
+          {
+            "id": 0,
+            "text": "Include Grand Soul (6) / +3 >= / Luck: Required"
+          }
+        ],
+        "adv_choices_adv_type": [
+          {
+            "id": -2,
+            "text": "All matching items"
+          },
+          {
+            "id": 3087,
+            "text": "Grand Soul Shield"
+          },
+          {
+            "id": 4114,
+            "text": "Grand Soul Armor"
+          }
+        ],
+        "adv_display_adv_type": "All matching items",
+        "adv_choices_adv_minimum": [
+          {
+            "id": 0,
+            "text": "+0"
+          },
+          {
+            "id": 1,
+            "text": "+1"
+          },
+          {
+            "id": 2,
+            "text": "+2"
+          },
+          {
+            "id": 3,
+            "text": "+3"
+          },
+          {
+            "id": 4,
+            "text": "+4"
+          },
+          {
+            "id": 5,
+            "text": "+5"
+          },
+          {
+            "id": 6,
+            "text": "+6"
+          },
+          {
+            "id": 7,
+            "text": "+7"
+          },
+          {
+            "id": 8,
+            "text": "+8"
+          },
+          {
+            "id": 9,
+            "text": "+9"
+          },
+          {
+            "id": 10,
+            "text": "+10"
+          },
+          {
+            "id": 11,
+            "text": "+11"
+          },
+          {
+            "id": 12,
+            "text": "+12"
+          },
+          {
+            "id": 13,
+            "text": "+13"
+          },
+          {
+            "id": 14,
+            "text": "+14"
+          },
+          {
+            "id": 15,
+            "text": "+15"
+          }
+        ],
+        "adv_display_adv_minimum": "+3",
+        "adv_choices_adv_luck": [
+          {
+            "id": -1,
+            "text": "Any"
+          },
+          {
+            "id": 1,
+            "text": "Required"
+          },
+          {
+            "id": 0,
+            "text": "Absent"
+          }
+        ],
+        "adv_display_adv_luck": "Required",
+        "adv_choices_adv_excellent": [
+          {
+            "id": -1,
+            "text": "Any"
+          },
+          {
+            "id": 1,
+            "text": "Required"
+          },
+          {
+            "id": 0,
+            "text": "Absent"
+          }
+        ],
+        "adv_display_adv_excellent": "Any",
+        "adv_choices_adv_ancient": [
+          {
+            "id": -1,
+            "text": "Any"
+          },
+          {
+            "id": 1,
+            "text": "Required"
+          },
+          {
+            "id": 0,
+            "text": "Absent"
+          }
+        ],
+        "adv_display_adv_ancient": "Any",
+        "adv_label_title": "Profiles / loot",
+        "adv_label_profiles": "Profiles",
+        "adv_label_profiles_help": "Click a profile to save and switch. Stop the helper before switching.",
+        "adv_label_switch_to": "Switch to profile",
+        "adv_label_loot": "Loot rules",
+        "adv_label_name": "Profile name (1-48 UTF-8 bytes)",
+        "adv_label_switch": "Save edits and switch",
+        "adv_label_search": "Find items",
+        "adv_label_minimum": "Minimum level",
+        "adv_label_exact": "Exact upgrade level (* means any)",
+        "adv_label_luck": "Luck",
+        "adv_label_excellent": "Excellent",
+        "adv_label_ancient": "Ancient",
+        "adv_label_exclude": "Exclude this match",
+        "adv_label_priority": "Pickup priority (higher wins)",
+        "adv_label_restrict": "Only pick up listed items",
+        "adv_label_help": "All conditions must match. Item rules override ordinary pickup for those items.",
+        "adv_label_any": "Any",
+        "adv_label_yes": "Required",
+        "adv_label_no": "Absent",
+        "adv_label_slot": "Equipment slot",
+        "adv_label_add": "Add rule",
+        "adv_label_remove": "Remove selected rule",
+        "adv_label_new": "New rule",
+        "adv_label_update": "Update rule",
+        "adv_label_save": "Save profile",
+        "adv_label_back": "Back",
+        "adv_more": false,
+        "adv_xp_rate": "216000",
+        "adv_master_rate": "108000",
+        "adv_label_xp_rate": "XP/hour",
+        "adv_label_master_rate": "Master XP/hour",
+        "adv_label_more": "More options"
+      }
+    },
+    "loot": {
+      "mu_helper_config": {
+        "active_tab": 3,
+        "text_px": 12,
+        "labels": {
+          "title": "MU Helper",
+          "tab_hunting": "Hunting",
+          "tab_obtaining": "Obtaining",
+          "tab_other": "Other",
+          "init": "Initialization",
+          "save": "Save",
+          "close_tip": "Close"
+        },
+        "features": {},
+        "checks": {},
+        "slots": {},
+        "extra_items": [],
+        "adv_page": 1,
+        "adv_selected_profile": 0,
+        "adv_profile_0": "Farming",
+        "adv_profile_1": "Bossing",
+        "adv_profile_2": "Support",
+        "adv_name": "Farming",
+        "adv_status": "",
+        "adv_search": "Grand Soul",
+        "adv_rule_index": -1,
+        "adv_action": "Add rule",
+        "adv_type": -2,
+        "adv_minimum": 3,
+        "adv_luck": 1,
+        "adv_excellent": -1,
+        "adv_ancient": -1,
+        "adv_exclude": false,
+        "adv_restrict": false,
+        "adv_open_dropdown": "",
+        "adv_rules": [
+          {
+            "id": 0,
+            "text": "Include Grand Soul (6) / +3 >= / Luck: Required"
+          }
+        ],
+        "adv_choices_adv_type": [
+          {
+            "id": -2,
+            "text": "All matching items"
+          },
+          {
+            "id": 3087,
+            "text": "Grand Soul Shield"
+          },
+          {
+            "id": 4114,
+            "text": "Grand Soul Armor"
+          }
+        ],
+        "adv_display_adv_type": "All matching items",
+        "adv_choices_adv_minimum": [
+          {
+            "id": 0,
+            "text": "+0"
+          },
+          {
+            "id": 1,
+            "text": "+1"
+          },
+          {
+            "id": 2,
+            "text": "+2"
+          },
+          {
+            "id": 3,
+            "text": "+3"
+          },
+          {
+            "id": 4,
+            "text": "+4"
+          },
+          {
+            "id": 5,
+            "text": "+5"
+          },
+          {
+            "id": 6,
+            "text": "+6"
+          },
+          {
+            "id": 7,
+            "text": "+7"
+          },
+          {
+            "id": 8,
+            "text": "+8"
+          },
+          {
+            "id": 9,
+            "text": "+9"
+          },
+          {
+            "id": 10,
+            "text": "+10"
+          },
+          {
+            "id": 11,
+            "text": "+11"
+          },
+          {
+            "id": 12,
+            "text": "+12"
+          },
+          {
+            "id": 13,
+            "text": "+13"
+          },
+          {
+            "id": 14,
+            "text": "+14"
+          },
+          {
+            "id": 15,
+            "text": "+15"
+          }
+        ],
+        "adv_display_adv_minimum": "+3",
+        "adv_choices_adv_luck": [
+          {
+            "id": -1,
+            "text": "Any"
+          },
+          {
+            "id": 1,
+            "text": "Required"
+          },
+          {
+            "id": 0,
+            "text": "Absent"
+          }
+        ],
+        "adv_display_adv_luck": "Required",
+        "adv_choices_adv_excellent": [
+          {
+            "id": -1,
+            "text": "Any"
+          },
+          {
+            "id": 1,
+            "text": "Required"
+          },
+          {
+            "id": 0,
+            "text": "Absent"
+          }
+        ],
+        "adv_display_adv_excellent": "Any",
+        "adv_choices_adv_ancient": [
+          {
+            "id": -1,
+            "text": "Any"
+          },
+          {
+            "id": 1,
+            "text": "Required"
+          },
+          {
+            "id": 0,
+            "text": "Absent"
+          }
+        ],
+        "adv_display_adv_ancient": "Any",
+        "adv_label_title": "Profiles / loot",
+        "adv_label_profiles": "Profiles",
+        "adv_label_profiles_help": "Click a profile to save and switch. Stop the helper before switching.",
+        "adv_label_switch_to": "Switch to profile",
+        "adv_label_loot": "Loot rules",
+        "adv_label_name": "Profile name (1-48 UTF-8 bytes)",
+        "adv_label_switch": "Save edits and switch",
+        "adv_label_search": "Find items",
+        "adv_label_minimum": "Minimum level",
+        "adv_label_exact": "Exact upgrade level (* means any)",
+        "adv_label_luck": "Luck",
+        "adv_label_excellent": "Excellent",
+        "adv_label_ancient": "Ancient",
+        "adv_label_exclude": "Exclude this match",
+        "adv_label_priority": "Pickup priority (higher wins)",
+        "adv_label_restrict": "Only pick up listed items",
+        "adv_label_help": "All conditions must match. Item rules override ordinary pickup for those items.",
+        "adv_label_any": "Any",
+        "adv_label_yes": "Required",
+        "adv_label_no": "Absent",
+        "adv_label_slot": "Equipment slot",
+        "adv_label_add": "Add rule",
+        "adv_label_remove": "Remove selected rule",
+        "adv_label_new": "New rule",
+        "adv_label_update": "Update rule",
+        "adv_label_save": "Save profile",
+        "adv_label_back": "Back",
+        "adv_more": false,
+        "adv_xp_rate": "216000",
+        "adv_master_rate": "108000",
+        "adv_label_xp_rate": "XP/hour",
+        "adv_label_master_rate": "Master XP/hour",
+        "adv_label_more": "More options"
+      }
+    }
+  }
+}

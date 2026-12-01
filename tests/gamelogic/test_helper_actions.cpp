@@ -49,6 +49,7 @@ struct HelperActionFixture
     std::chrono::steady_clock::time_point now;
     std::array<WORD, 9> previousWalls;
     std::array<bool, 2> previousDropLive = {Items[DropSlot].Object.Live, Items[OtherDropSlot].Object.Live};
+    std::array<decltype(ITEM::Type), 2> previousDropTypes = {Items[DropSlot].Item.Type, Items[OtherDropSlot].Item.Type};
     std::array<std::array<float, 3>, 2> previousDropPositions;
 
     HelperActionFixture()
@@ -131,6 +132,7 @@ struct HelperActionFixture
         {
             auto& object = Items[DropSlot - drop].Object;
             object.Live = previousDropLive[drop];
+            Items[DropSlot - drop].Item.Type = previousDropTypes[drop];
             std::copy(previousDropPositions[drop].begin(), previousDropPositions[drop].end(), object.Position);
         }
         int wall = 0;
@@ -257,6 +259,31 @@ TEST_CASE("A buff that cannot be cast does not starve later helper actions [help
     CHECK(submittedCasts[1].first == Primary);
 }
 
+TEST_CASE("All Rage Fighter buff slots yield to combat after a cast or failure [helper_actions]")
+{
+    for (const auto result : {GameLogic::Automation::SkillResult::Cast, GameLogic::Automation::SkillResult::Refused,
+                              GameLogic::Automation::SkillResult::NoPath, GameLogic::Automation::SkillResult::Blocked,
+                              GameLogic::Automation::SkillResult::NotReady})
+    {
+        HelperActionFixture fixture;
+        auto config = MUHelper::g_MuHelper.GetConfig();
+        config.aiBuff = {AT_SKILL_ATT_UP_OURFORCES, AT_SKILL_HP_UP_OURFORCES, AT_SKILL_DEF_UP_OURFORCES};
+        MUHelper::g_MuHelper.Load(config);
+        for (const auto skill : config.aiBuff)
+            castResults[static_cast<ActionSkillType>(skill)] = result;
+        auto expectedAttack = Primary;
+        for (const auto skill : config.aiBuff)
+        {
+            submittedCasts.clear();
+            fixture.Tick();
+            REQUIRE(submittedCasts.size() == 2);
+            CHECK(submittedCasts.front().first == static_cast<ActionSkillType>(skill));
+            CHECK(submittedCasts.back().first == expectedAttack);
+            expectedAttack = expectedAttack == Primary ? Extra : Primary;
+        }
+    }
+}
+
 TEST_CASE("Starting the helper finds monsters that were already in view [helper_actions]")
 {
     HelperActionFixture fixture;
@@ -363,4 +390,56 @@ TEST_CASE("A drop already walked to is picked up before the return home [helper_
     pickupResult = GameLogic::Automation::PickupResult::Requested;
     fixture.Tick(std::chrono::seconds(1));
     CHECK(pickupAttempts == std::vector<int>{DropSlot, DropSlot});
+}
+
+TEST_CASE("A reused selected drop slot must pass the current loot rules before pickup [helper_actions]")
+{
+    HelperActionFixture fixture;
+    constexpr short AcceptedType = 0;
+    constexpr short RejectedType = 1;
+    auto config = MUHelper::g_MuHelper.GetConfig();
+    MUHelper::HelperLootRule exclude;
+    exclude.type = RejectedType;
+    exclude.exclude = true;
+    config.advanced.lootRules = {exclude};
+    MUHelper::g_MuHelper.Load(config);
+    Items[DropSlot].Item.Type = AcceptedType;
+    pickupResult = GameLogic::Automation::PickupResult::Approaching;
+    fixture.Tick();
+    REQUIRE(pickupAttempts == std::vector<int>{DropSlot});
+
+    // A new viewport entry replaces the selected slot without granting it the old drop's eligibility.
+    Items[DropSlot].Item.Type = RejectedType;
+    fixture.PlaceDrop(DropSlot, HeroTile + 3);
+    pickupResult = GameLogic::Automation::PickupResult::Requested;
+    fixture.Tick();
+    CHECK(pickupAttempts == std::vector<int>{DropSlot});
+}
+
+TEST_CASE("Changed loot rules apply to a drop the helper is already approaching [helper_actions]")
+{
+    HelperActionFixture fixture;
+    pickupResult = GameLogic::Automation::PickupResult::Approaching;
+    fixture.Tick();
+    REQUIRE(pickupAttempts == std::vector<int>{DropSlot});
+    auto config = MUHelper::g_MuHelper.GetConfig();
+    MUHelper::HelperLootRule excludeAll;
+    excludeAll.exclude = true;
+    config.advanced.lootRules = {excludeAll};
+    MUHelper::g_MuHelper.Load(config);
+    pickupResult = GameLogic::Automation::PickupResult::Requested;
+    fixture.Tick();
+    CHECK(pickupAttempts == std::vector<int>{DropSlot});
+}
+
+TEST_CASE("A selected drop marked gone is not submitted for pickup [helper_actions]")
+{
+    HelperActionFixture fixture;
+    pickupResult = GameLogic::Automation::PickupResult::Approaching;
+    fixture.Tick();
+    REQUIRE(pickupAttempts == std::vector<int>{DropSlot});
+    Items[DropSlot].Object.Live = false;
+    pickupResult = GameLogic::Automation::PickupResult::Requested;
+    fixture.Tick();
+    CHECK(pickupAttempts == std::vector<int>{DropSlot});
 }

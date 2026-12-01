@@ -4,12 +4,14 @@
 #include "GameLogic/Automation/Attack.h"
 #include "GameLogic/Automation/Movement.h"
 #include "GameLogic/Combat/SkillExecution.h"
+#include "GameLogic/Combat/ScopedSkillAim.h"
 #include "GameLogic/Skills/SkillManager.h"
 #include "Engine/AI/ZzzAI.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"
 
 #include <algorithm>
+#include <cmath>
 
 // Movement/target globals are defined in ZzzInterface.cpp.
 extern MovementSkill g_MovementSkill;
@@ -105,8 +107,15 @@ static SkillResult AimAtTarget(int targetKey, bool allowPlayers, int huntingDist
         return SkillResult::NotAttackable;
     }
 
-    TargetX = (int)(target->Object.Position[0] / TERRAIN_SCALE);
-    TargetY = (int)(target->Object.Position[1] / TERRAIN_SCALE);
+    const float tileX = target->Object.Position[0] / TERRAIN_SCALE;
+    const float tileY = target->Object.Position[1] / TERRAIN_SCALE;
+    if (!std::isfinite(tileX) || !std::isfinite(tileY) || tileX < 0 || tileY < 0 || tileX >= TERRAIN_SIZE ||
+        tileY >= TERRAIN_SIZE)
+    {
+        return SkillResult::Blocked;
+    }
+    TargetX = static_cast<int>(tileX);
+    TargetY = static_cast<int>(tileY);
 
     // CheckWall reads the global SelectedCharacter on every step of its walk
     // (ZzzInterface.cpp) to exempt gate models from the terrain-wall test —
@@ -153,6 +162,15 @@ static SkillResult AimAtTarget(int targetKey, bool allowPlayers, int huntingDist
     return SkillResult::NotReady;
 }
 
+static int ExecuteAimedSkill(ActionSkillType skill, bool targetRequired, float skillDistance)
+{
+    const bool aimsAtTarget = targetRequired && !IsSelfPositionSkill(skill);
+    const int aimSelection = aimsAtTarget ? g_MovementSkill.m_iTarget : -1;
+    const OBJECT& aimObject = aimsAtTarget ? CharactersClient[aimSelection].Object : Hero->Object;
+    GameLogic::Combat::ScopedSkillAim aim(*Hero, skill, aimObject.Position, aimSelection);
+    return GameLogic::Combat::ExecuteSkill(Hero, skill, skillDistance);
+}
+
 SkillResult CastSkill(ActionSkillType skill, bool targetRequired, int targetKey, bool allowPlayers, int huntingDistance)
 {
     // Let the current action finish before the timer can replace its path or swing.
@@ -165,6 +183,12 @@ SkillResult CastSkill(ActionSkillType skill, bool targetRequired, int targetKey,
     if (skill <= AT_SKILL_UNDEFINED || skill >= MAX_SKILLS)
     {
         return SkillResult::Refused;
+    }
+
+    const int skillIndex = gSkillManager.FindSkillIndex(skill);
+    if (skillIndex < 0 || (SkillAttribute[skill].Delay > 0 && CharacterAttribute->SkillDelay[skillIndex] > 0))
+    {
+        return SkillResult::NotReady;
     }
 
     const float skillDistance = gSkillManager.GetSkillDistance(skill, Hero);
@@ -207,7 +231,7 @@ SkillResult CastSkill(ActionSkillType skill, bool targetRequired, int targetKey,
     g_MovementSkill.m_iSkill = skill;
     g_MovementSkill.m_bMagic = true;
 
-    const int executed = GameLogic::Combat::ExecuteSkill(Hero, skill, skillDistance);
+    const int executed = ExecuteAimedSkill(skill, targetRequired, skillDistance);
     // With auto-attack on, ExecuteSkill arms the per-frame repeat (Attacking = 2), which would recast
     // this skill before the caller picks the next one; -1 is the state with auto-attack off.
     Attacking = -1;
