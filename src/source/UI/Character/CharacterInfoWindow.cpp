@@ -31,6 +31,7 @@
 #include "GameLogic/Pets/PetStats.h"
 #include "GameLogic/Combat/CriticalDamageBonus.h"
 #include "GameLogic/Combat/CriticalDamageRate.h"
+#include "GameLogic/Character/StatPointAllocation.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -343,12 +344,15 @@ void mu::ui::window::CCharacterInfoWindow::OpenningProcess()
 
 void mu::ui::window::CCharacterInfoWindow::RmlClickIncreaseStat(int stat)
 {
-    if (CharacterAttribute->LevelUpPoint <= 0)
+    if (SocketClient == nullptr || SocketClient->State() != Network::ConnectionState::Open)
         return;
 
     const int iBaseClass = gCharacterManager.GetBaseClass(Hero->Class);
     const int iCount = (iBaseClass == CLASS_DARK_LORD) ? 5 : 4;
     if (stat < 0 || stat >= iCount)
+        return;
+
+    if (!GameLogic::Character::HeroStatPointAllocation().TryReserve(stat, CharacterAttribute->LevelUpPoint))
         return;
 
     SocketClient->ToGameServer()->SendIncreaseCharacterStatPoint(static_cast<CharacterStatAttribute>(stat));
@@ -447,7 +451,8 @@ void mu::ui::window::CCharacterInfoWindow::SyncRmlModel()
     UI::RmlBridge::SyncNativeTextSize(m_RmlView.Binder());
     SyncChangedTexts();
 
-    SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::canLevelUp, "can_level_up", CharacterAttribute->LevelUpPoint > 0);
+    SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::canLevelUp, "can_level_up",
+              GameLogic::Character::HeroStatPointAllocation().Available(CharacterAttribute->LevelUpPoint) > 0);
     SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::showCharisma, "show_charisma",
               gCharacterManager.GetBaseClass(Hero->Class) == CLASS_DARK_LORD);
 
@@ -602,10 +607,12 @@ void mu::ui::window::CCharacterInfoWindow::BuildTableTexts()
 
     // Empty when there is nothing to spend, which is what the else branch used to clear it to.
     Rml::String levelUpPointText;
-    if (CharacterAttribute->LevelUpPoint > 0)
+    const auto availablePoints =
+        GameLogic::Character::HeroStatPointAllocation().Available(CharacterAttribute->LevelUpPoint);
+    if (availablePoints > 0)
     {
         wchar_t strLevelUpPoint[128];
-        mu_swprintf(strLevelUpPoint, I18N::Game::PointD, CharacterAttribute->LevelUpPoint);
+        mu_swprintf(strLevelUpPoint, I18N::Game::PointD, static_cast<int>(availablePoints));
         levelUpPointText = StringUtils::WideToNarrow(strLevelUpPoint);
     }
     SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::levelUpPointText, "levelup_point_text",

@@ -245,6 +245,13 @@ mu_add_test(
 target_include_directories(test_helper_policy PRIVATE ${CMAKE_SOURCE_DIR}/src/ThirdParty)
 
 mu_add_test(
+    NAME test_stat_point_allocation
+    SOURCES
+        test_stat_point_allocation.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Character/StatPointAllocation.cpp
+)
+
+mu_add_test(
     NAME test_helper_profile_storage
     SOURCES
         test_helper_profile_storage.cpp

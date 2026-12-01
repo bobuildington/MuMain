@@ -140,6 +140,34 @@ Full native builds/tests on the current revision and owner gameplay acceptance
 remain pending. PR #2 stays draft. No main merge, Pi changes or automatic client
 binary replacement is authorized by the local tests alone.
 
+## Character stat points
+
+The preceding client at `23971e35` passed Windows CI run `46665516472`; the owner
+reports that it works and starts faster. The stat-point update below has passed
+74 local source-only checks, pinned formatting, Windows object compilation of
+all four changed C++ units, and ten native budget tests (193 assertions). A
+headless fixture executing the actual UI/receiver method bodies reproduced the
+old excess requests and unsigned wrap, then passed eight corrected cases (28
+assertions) with both real packet layouts. Its game services are test doubles;
+the complete hosted MSVC build and owner gameplay test remain required.
+
+Character-window clicks now reserve available points until their server replies
+arrive. Rapid clicks, including a mouse's three-click button, can spend only the
+available budget across all attributes. Pending clicks are excluded from the
+displayed spendable count in both themes. Replies consume that budget once;
+legacy and extended replies clamp subtraction at zero instead of wrapping to
+65,535. Invalid stat IDs and truncated replies are ignored.
+
+Reservations belong to the character session, so reopening the window or changing
+themes does not release them. New level-up points become spendable without
+discarding older pending requests. A request the server never answers stays
+reserved until reconnecting or entering a fresh world session; there is no timed
+refund that could permit duplicate spending. This client protection does not
+replace the server's own point limit: the existing server still deliberately
+allows GM characters to allocate without earned points. A separate server fix
+will remove that exception from ordinary point spending. Existing character stats
+are not reset by this client update. Data and fonts are unchanged.
+
 ## Graphics investigation (independent of helper combat)
 
 The owner's Intel HD Graphics 520 uses driver 30.0.100.9865. Missing fonts caused

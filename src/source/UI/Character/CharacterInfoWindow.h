@@ -141,7 +141,7 @@ namespace mu::ui::window
         {
             float textPx = 0.f; // UI::RmlBridge::SyncNativeTextSize()
 
-            bool canLevelUp = false;   // CharacterAttribute->LevelUpPoint > 0
+            bool canLevelUp = false;   // Confirmed points less unanswered allocation requests.
             bool showCharisma = false; // base class == CLASS_DARK_LORD
 
             // CHARACTER::PK, not a colour: the theme decides what each outlaw level looks like.
