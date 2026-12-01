@@ -87,14 +87,27 @@ Back returns to the ordinary helper. Profile/rule saving stays explicit.
 
 ## Validation and current status
 
-Windows run 46457733011 compiled and linked successfully, then one of 3,420 test
-entries failed: the Rage Fighter buff regression expected only the cast packet.
-The normal cast also sends a six-byte zero-step stop at the current tile. The
-corrected regression checks that stop and the seven-byte self-targeted buff
-separately, still rejecting actual walking, wrong targets and extra bytes. Real
-native-AOT loopback captures confirmed all six buff variants twice. No production
-combat or renderer code changed for this test correction; the complete corrected
-Windows run and owner gameplay checks are still required.
+Windows run 46482471964 compiled and linked successfully: 3,422 of 3,423 test
+entries passed. The remaining Rage Fighter buff regression had two fixture errors.
+It set the character key but shadowed the separate logged-in `HeroKey` read by
+the packet sender, producing target 0 instead of 512. It also retried its second
+cast without advancing the skill cooldown consumed by the first cast.
+
+The fixture now sets and restores the logged-in identity and advances the normal
+cooldown clock between refreshes. It additionally verifies that an early retry
+is refused without emitting a packet. All six variants still require the exact
+six-byte zero-step stop and seven-byte self-targeted buff, rejecting actual
+walking, wrong targets and extra bytes. No production combat, pickup, renderer
+or CI-gate code changed in this correction.
+
+The corrected Windows test source compiles locally with its native-AOT transport
+code enabled and warnings treated as errors. A focused native fixture check
+reproduced the old 0-versus-512 identity failure, then passed 55 assertions with
+the corrected setup and production cooldown methods. All 74 source-only checks
+passed (one local hook test needed the Ninja environment before passing on
+recheck), and pinned formatting passed. These focused checks and the earlier
+native-AOT packet captures do not execute the full linked client test. The
+corrected hosted MSVC run and owner gameplay checks are still required.
 
 The previous revision 571cfaf0 passed all required Windows/Linux/macOS CI checks in
 run 46299442225, but owner testing found cluttered legacy UI and intermittent image

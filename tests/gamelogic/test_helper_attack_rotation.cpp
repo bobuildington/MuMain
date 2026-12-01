@@ -41,6 +41,7 @@
 #include <string>
 #include <vector>
 extern DWORD g_dwLatestMagicTick;
+extern int HeroKey;
 extern int CurrentSkill;
 extern int MouseUpdateTime;
 extern int MouseUpdateTimeMax;
@@ -311,6 +312,7 @@ struct CombatGlobals
     Connection* socket = SocketClient;
     int world = gMapManager.WorldActive;
     DWORD magicTick = g_dwLatestMagicTick;
+    int heroKey = HeroKey;
     int currentSkill = CurrentSkill;
     int mouseTime = MouseUpdateTime;
     int mouseTimeMax = MouseUpdateTimeMax;
@@ -338,6 +340,7 @@ struct CombatGlobals
         CharactersClient = characters;
         gMapManager.WorldActive = world;
         g_dwLatestMagicTick = magicTick;
+        HeroKey = heroKey;
         CurrentSkill = currentSkill;
         MouseUpdateTime = mouseTime;
         MouseUpdateTimeMax = mouseTimeMax;
@@ -368,8 +371,10 @@ struct AcceptedCastFixture : SkillFixture
         CharactersClient = characters.get();
         gMapManager.WorldActive = WD_0LORENCIA;
         hero.Helper.Type = -1;
-        constexpr short HeroKey = 512;
-        hero.Key = HeroKey;
+        constexpr short TestHeroKey = 512;
+        hero.Key = TestHeroKey;
+        // Login normally sets both identities; Rage Fighter buff packets read the global key.
+        HeroKey = hero.Key;
         hero.PositionX = hero.PositionY = MovementStartTile;
         hero.Object.Position[0] = hero.Object.Position[1] = (MovementStartTile + 0.5f) * TERRAIN_SCALE;
         SelectedCharacter = 0;
@@ -628,6 +633,7 @@ TEST_CASE("Rage Fighter self and party buffs emit their cast packet without a mo
         AcceptedCastFixture fixture;
         for (int refresh = 0; refresh < 2; ++refresh)
         {
+            CAPTURE(refresh);
             fixture.PrepareKnightCast(skill);
             Hero->Class = CLASS_RAGEFIGHTER;
             Hero->Object.CurrentAction = PLAYER_STOP_RAGEFIGHTER;
@@ -635,12 +641,22 @@ TEST_CASE("Rage Fighter self and party buffs emit their cast packet without a mo
             SelectedCharacter = 0;
             fixture.characters[0].Object.Position[0] = (MovementStartTile + CursorDistance) * TERRAIN_SCALE;
             fixture.characters[0].Object.Position[1] = Hero->Object.Position[1];
+            if (refresh > 0)
+            {
+                // The first cast consumes its real cooldown. Simulate the game clock before refreshing.
+                REQUIRE(CharacterAttribute->SkillDelay[0] == KnightSkillDelay);
+                CHECK(GameLogic::Automation::CastSkill(skill, false, Hero->Key, true, 6) == SkillResult::NotReady);
+                CHECK(fixture.peer.Collect().empty());
+                gSkillManager.CalcSkillDelay(KnightSkillDelay);
+            }
+            REQUIRE(CharacterAttribute->SkillDelay[0] == 0);
             constexpr DWORD MagicThrottleMs = 300;
             g_dwLatestMagicTick = GetTickCount() - (MagicThrottleMs + 1);
 
             const auto result = GameLogic::Automation::CastSkill(skill, false, Hero->Key, true, 6);
 
             CHECK(result == SkillResult::Cast);
+            CHECK(CharacterAttribute->SkillDelay[0] == KnightSkillDelay);
             CHECK_FALSE(Hero->Movement);
             CHECK(TargetX == MovementStartTile);
             CHECK(TargetY == MovementStartTile);
